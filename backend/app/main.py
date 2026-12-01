@@ -122,19 +122,11 @@ def root(request: Request):
     or renders the full UI for all browsers.
     """
     accept = request.headers.get("accept", "")
-    if accept == "application/json" and "text/html" not in accept:
-        return {
-            "product": "ROBOLENS",
-            "tagline": "Every Action Teaches AI.",
-            "version": settings.VERSION,
-            "docs": f"{settings.API_V1_STR}/docs",
-            "workbench": "/workbench"
-        }
-
-    template_path = os.path.join(os.path.dirname(__file__), "templates", "index.html")
-    if os.path.exists(template_path):
-        with open(template_path, "r", encoding="utf-8") as f:
-            return HTMLResponse(content=f.read())
+    if "text/html" in accept:
+        template_path = os.path.join(os.path.dirname(__file__), "templates", "index.html")
+        if os.path.exists(template_path):
+            with open(template_path, "r", encoding="utf-8") as f:
+                return HTMLResponse(content=f.read())
 
     return {
         "product": "ROBOLENS",
