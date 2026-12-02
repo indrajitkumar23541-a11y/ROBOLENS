@@ -17,7 +17,7 @@ class ApiResponse<T> {
 class ApiClient {
   final String baseUrl;
 
-  ApiClient({this.baseUrl = ApiConstants.baseUrl});
+  ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? ApiConstants.baseUrl;
 
   Future<Map<String, String>> _getHeaders({bool requireAuth = true}) async {
     final headers = {

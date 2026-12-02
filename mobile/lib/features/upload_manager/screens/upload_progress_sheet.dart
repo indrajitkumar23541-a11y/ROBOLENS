@@ -10,12 +10,18 @@ class UploadProgressSheet extends StatefulWidget {
   final TaskModel task;
   final String videoPath;
   final int durationSeconds;
+  final String? caption;
+  final String? hashtags;
+  final bool captureMotionForRobots;
 
   const UploadProgressSheet({
     super.key,
     required this.task,
     required this.videoPath,
     required this.durationSeconds,
+    this.caption,
+    this.hashtags,
+    this.captureMotionForRobots = true,
   });
 
   @override
@@ -40,6 +46,35 @@ class _UploadProgressSheetState extends State<UploadProgressSheet> {
 
   Future<void> _executeUploadFlow() async {
     try {
+      final videoFile = File(widget.videoPath);
+      final hasRealFile = await videoFile.exists();
+
+      if (hasRealFile) {
+        setState(() {
+          _uploadProgress = 0.25;
+          _currentStepText = 'Uploading Reel & extracting robot motion trajectory...';
+        });
+        final reelRes = await _apiClient.uploadReelVideo(
+          filePath: widget.videoPath,
+          caption: widget.caption ?? widget.task.title,
+          hashtags: widget.hashtags ?? '#robotics #motion',
+          motionCategory: widget.task.category,
+          captureMotionForRobots: widget.captureMotionForRobots,
+        );
+        if (!reelRes.success) {
+          throw Exception(reelRes.errorMessage ?? 'Reel upload failed');
+        }
+        if (mounted) {
+          setState(() {
+            _uploadProgress = 1.0;
+            _currentStepText =
+                'Reel live! Extracted ${reelRes.data?.motionFramesCount ?? 0} motion frames (${reelRes.data?.robotReadinessScore ?? 0}% Robot Ready).';
+            _isCompleted = true;
+          });
+        }
+        return;
+      }
+
       setState(() => _currentStepText = 'Creating submission & consent record...');
       final subRes = await _apiClient.createSubmission(
         taskId: widget.task.id,
@@ -51,8 +86,6 @@ class _UploadProgressSheetState extends State<UploadProgressSheet> {
       }
       final submissionId = subRes.data!['id'];
 
-      final videoFile = File(widget.videoPath);
-      final hasRealFile = await videoFile.exists();
       final fileSize = hasRealFile ? await videoFile.length() : 8388608;
       final dummyChecksum = 'a' * 64;
 

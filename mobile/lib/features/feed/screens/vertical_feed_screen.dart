@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/networking/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/robolens_widgets.dart';
@@ -21,6 +23,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
   late final AnimationController _simCtrl;
 
   String _activeTab = 'For You';
+  bool _muted = true;
   List<TaskModel> _tasks = [];
   List<ReelModel> _reels = [];
   final Set<int> _likedIndices = {};
@@ -524,15 +527,30 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                   child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    AnimatedBuilder(
-                      animation: _simCtrl,
-                      builder: (_, __) => CustomPaint(
-                        painter: _TrajectoryBackgroundPainter(
-                          progress: _simCtrl.value,
-                          seed: index,
+                    if (reel != null && reel.videoUrl.isNotEmpty)
+                      _ReelVideoPlayer(
+                        videoUrl: ApiConstants.resolveMediaUrl(reel.videoUrl),
+                        muted: _muted,
+                        fallback: AnimatedBuilder(
+                          animation: _simCtrl,
+                          builder: (_, __) => CustomPaint(
+                            painter: _TrajectoryBackgroundPainter(
+                              progress: _simCtrl.value,
+                              seed: index,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      AnimatedBuilder(
+                        animation: _simCtrl,
+                        builder: (_, __) => CustomPaint(
+                          painter: _TrajectoryBackgroundPainter(
+                            progress: _simCtrl.value,
+                            seed: index,
+                          ),
                         ),
                       ),
-                    ),
                     // Bottom gradient scrim
                     Container(
                       decoration: BoxDecoration(
@@ -729,7 +747,10 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                     children: ['Following', 'For You', 'Verified'].map((tab) {
                       final active = _activeTab == tab;
                       return GestureDetector(
-                        onTap: () => setState(() => _activeTab = tab),
+                        onTap: () {
+                          setState(() => _activeTab = tab);
+                          _loadFeed();
+                        },
                         child: Padding(
                           padding: const EdgeInsets.only(right: 18),
                           child: Column(
@@ -758,9 +779,20 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                       );
                     }).toList(),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                    onPressed: _loadFeed,
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          _muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                          color: Colors.white,
+                        ),
+                        onPressed: () => setState(() => _muted = !_muted),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                        onPressed: _loadFeed,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -925,6 +957,115 @@ class _ReportEpisodeScreenState extends State<ReportEpisodeScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ReelVideoPlayer extends StatefulWidget {
+  final String videoUrl;
+  final bool muted;
+  final Widget fallback;
+
+  const _ReelVideoPlayer({
+    required this.videoUrl,
+    required this.muted,
+    required this.fallback,
+  });
+
+  @override
+  State<_ReelVideoPlayer> createState() => _ReelVideoPlayerState();
+}
+
+class _ReelVideoPlayerState extends State<_ReelVideoPlayer> {
+  VideoPlayerController? _controller;
+  bool _ready = false;
+  bool _pausedByTap = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initVideo();
+  }
+
+  Future<void> _initVideo() async {
+    try {
+      final ctrl = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl));
+      await ctrl.initialize();
+      await ctrl.setLooping(true);
+      await ctrl.setVolume(widget.muted ? 0.0 : 1.0);
+      await ctrl.play();
+      if (!mounted) {
+        await ctrl.dispose();
+        return;
+      }
+      setState(() {
+        _controller = ctrl;
+        _ready = true;
+      });
+    } catch (_) {
+      // Keep fallback canvas cleanly when offline or headless test
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReelVideoPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.muted != widget.muted) {
+      _controller?.setVolume(widget.muted ? 0.0 : 1.0);
+    }
+    if (oldWidget.videoUrl != widget.videoUrl) {
+      _controller?.dispose();
+      _controller = null;
+      _ready = false;
+      _initVideo();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready || _controller == null || !_controller!.value.isInitialized) {
+      return widget.fallback;
+    }
+    return GestureDetector(
+      onTap: () {
+        if (_controller!.value.isPlaying) {
+          _controller!.pause();
+          setState(() => _pausedByTap = true);
+        } else {
+          _controller!.play();
+          setState(() => _pausedByTap = false);
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: _controller!.value.size.width,
+              height: _controller!.value.size.height,
+              child: VideoPlayer(_controller!),
+            ),
+          ),
+          if (_pausedByTap)
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 48),
+              ),
+            ),
+        ],
       ),
     );
   }

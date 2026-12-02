@@ -509,11 +509,41 @@
       const q = encodeURIComponent(state.feedFilter || 'for_you');
       const res = await apiRequest(`/reels/feed?tab=${q}&limit=30`, {}, Boolean(getToken()));
       state.reels = res.data || [];
+      const params = new URLSearchParams(window.location.search);
+      const targetReel = params.get('reel');
+      if (targetReel) {
+        const hit = state.reels.findIndex((r) => r.id === targetReel);
+        if (hit >= 0) state.reelIdx = hit;
+      }
       if (state.reelIdx >= state.reels.length) state.reelIdx = 0;
       renderDiscover();
       updateFeedOverlay();
     } catch {
       // Fallback gracefully if offline
+    }
+  }
+
+  async function ensureCreatorSession() {
+    if (state.user && getToken()) return true;
+    const creds = DEMO_USERS.contributor;
+    try {
+      await loginWithCredentials(creds.email, creds.password, null);
+      return true;
+    } catch {
+      try {
+        await apiRequest('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: creds.email,
+            password: creds.password,
+            full_name: 'ROBOLENS Creator',
+          }),
+        }, false);
+        await loginWithCredentials(creds.email, creds.password, null);
+        return true;
+      } catch {
+        return false;
+      }
     }
   }
 
@@ -625,6 +655,7 @@
   }
 
   function updateFeedOverlay() {
+    $('feedSignInBtn')?.classList.toggle('hidden', Boolean(state.user));
     const reel = currentReel();
     const videoEl = $('feedVideoEl');
     const canvasEl = $('feedCanvas');
@@ -1173,14 +1204,19 @@
       toast('Consent agreement is required.');
       return;
     }
-    if (!state.user) {
-      showScreen('screen-lets-in');
-      toast('Please sign in to post your Reel.');
-      return;
-    }
     if (!state.mediaBlob) {
       toast('Record or pick a video first.');
       return;
+    }
+    $('previewVideoEl')?.pause();
+
+    if (!state.user || !getToken()) {
+      const ok = await ensureCreatorSession();
+      if (!ok) {
+        showScreen('screen-lets-in');
+        toast('Please sign in to post your Reel.');
+        return;
+      }
     }
 
     $('upTitle').textContent = 'Posting Reel & Capturing Motion';
@@ -1212,8 +1248,11 @@
       if (!resp.ok) throw new Error(json.error?.message || json.detail || 'Upload failed');
 
       const newReel = json.data;
+      state.feedFilter = 'for_you';
+      document.querySelectorAll('.feed-top-tab').forEach((b) => b.classList.toggle('active', b.dataset.feedFilter === 'for_you'));
       state.reels.unshift(newReel);
       state.reelIdx = 0;
+      state.lastUploadedReelId = newReel.id;
 
       $('upTitle').textContent = 'Reel Live & Motion Captured!';
       setProg(
@@ -1516,6 +1555,7 @@
     });
     $('fabCaptureBtn').addEventListener('click', () => startCameraStudio(currentFeedTask()));
     $('feedSearchBtn').addEventListener('click', () => switchTab('discover'));
+    $('feedSignInBtn')?.addEventListener('click', () => showScreen('screen-lets-in'));
     $('feedMuteBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       state.muted = !state.muted;
@@ -1523,11 +1563,20 @@
       if (v) v.muted = state.muted;
       $('feedMuteBtn').textContent = state.muted ? '🔇' : '🔊';
     });
+    const stepReel = (delta) => {
+      if (!state.reels.length) return;
+      const len = state.reels.length;
+      state.reelIdx = (state.reelIdx + delta + len) % len;
+      state.feedIdx = state.reelIdx;
+      updateFeedOverlay();
+    };
+    $('feedPrevBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepReel(-1);
+    });
     $('feedNextBtn').addEventListener('click', (e) => {
       e.stopPropagation();
-      state.reelIdx++;
-      state.feedIdx++;
-      updateFeedOverlay();
+      stepReel(1);
     });
     document.querySelectorAll('.feed-top-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1548,9 +1597,12 @@
         hb._t = setTimeout(() => hb.classList.remove('pop'), 650);
       }
       if (!state.user) {
-        showScreen('screen-lets-in');
-        toast('Sign in to like Reels.');
-        return;
+        const ok = await ensureCreatorSession();
+        if (!ok) {
+          showScreen('screen-lets-in');
+          toast('Sign in to like Reels.');
+          return;
+        }
       }
       try {
         const res = await apiRequest(`/reels/${encodeURIComponent(reel.id)}/like`, { method: 'POST' });
@@ -1562,17 +1614,32 @@
       }
     };
 
-    // Single tap play/pause + Double tap heart + Touch swipe up/down
+    // Single tap play/pause + Double tap heart + Touch swipe + Mouse wheel + Arrow keys
     let touchStartY = 0;
     let lastTapTs = 0;
+    let wheelLock = 0;
     $('feedTouchArea').addEventListener('touchstart', (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
     $('feedTouchArea').addEventListener('touchend', (e) => {
       const dy = touchStartY - e.changedTouches[0].clientY;
-      if (Math.abs(dy) > 45) {
-        state.reelIdx = Math.max(0, state.reelIdx + (dy > 0 ? 1 : -1));
-        state.feedIdx = state.reelIdx;
-        updateFeedOverlay();
-      }
+      if (Math.abs(dy) > 45) stepReel(dy > 0 ? 1 : -1);
+    });
+    $('feedTouchArea').addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) < 25) return;
+      const now = Date.now();
+      if (now - wheelLock < 420) return;
+      wheelLock = now;
+      stepReel(e.deltaY > 0 ? 1 : -1);
+    }, { passive: true });
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (!$('app-main')?.classList.contains('active') || !$('tab-home')?.classList.contains('active')) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); stepReel(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); stepReel(-1); }
+    });
+    $('feedVideoEl').addEventListener('error', () => {
+      $('feedVideoEl').classList.add('hidden');
+      $('feedCanvas')?.classList.remove('hidden');
+      startFeedCanvas();
     });
     $('feedVideoEl').addEventListener('click', () => {
       const now = Date.now();
@@ -1866,14 +1933,12 @@
 
     const authed = await hydrateUser();
     setTimeout(() => {
-      if (authed) {
-        showScreen('app-main');
-        switchTab('home');
-      } else if (localStorage.getItem(KEYS.onbDone)) {
-        showScreen('screen-lets-in');
-      } else {
-        showScreen('screen-onboarding');
+      // Launch straight into the TikTok-style Reels Feed so anyone can watch & upload immediately
+      showScreen('app-main');
+      switchTab('home');
+      if (!authed) {
+        $('feedSignInBtn')?.classList.remove('hidden');
       }
-    }, 1050);
+    }, 850);
   });
 })();

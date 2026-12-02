@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../task_discovery/models/task_model.dart';
@@ -14,9 +15,36 @@ class CameraRecordingScreen extends StatefulWidget {
 }
 
 class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
+  CameraController? _camCtrl;
+  bool _cameraReady = false;
   bool _isRecording = false;
   int _secondsElapsed = 0;
   Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCamera();
+  }
+
+  Future<void> _initCamera() async {
+    try {
+      final cams = await availableCameras();
+      if (cams.isEmpty || !mounted) return;
+      final ctrl = CameraController(cams.first, ResolutionPreset.high, enableAudio: true);
+      await ctrl.initialize();
+      if (!mounted) {
+        await ctrl.dispose();
+        return;
+      }
+      setState(() {
+        _camCtrl = ctrl;
+        _cameraReady = true;
+      });
+    } catch (_) {
+      // Fallback safely on emulators/devices without physical cameras
+    }
+  }
 
   void _toggleRecording() {
     if (_isRecording) {
@@ -26,7 +54,13 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
     }
   }
 
-  void _startRecording() {
+  Future<void> _startRecording() async {
+    if (_cameraReady && _camCtrl != null) {
+      try {
+        await _camCtrl!.startVideoRecording();
+      } catch (_) {}
+    }
+    if (!mounted) return;
     setState(() {
       _isRecording = true;
       _secondsElapsed = 0;
@@ -41,15 +75,24 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
     });
   }
 
-  void _stopRecording() {
+  Future<void> _stopRecording() async {
     _timer?.cancel();
+    String? recordedPath;
+    if (_cameraReady && _camCtrl != null && _camCtrl!.value.isRecordingVideo) {
+      try {
+        final xfile = await _camCtrl!.stopVideoRecording();
+        recordedPath = xfile.path;
+      } catch (_) {}
+    }
+    if (!mounted) return;
     setState(() => _isRecording = false);
 
-    if (_secondsElapsed < widget.task.expectedDurationMin) {
+    final minSec = widget.task.expectedDurationMin > 3 ? 2 : widget.task.expectedDurationMin;
+    if (_secondsElapsed < minSec) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Recording too short (${_secondsElapsed}s). Minimum required is ${widget.task.expectedDurationMin}s.',
+            'Recording too short (${_secondsElapsed}s). Record at least ${minSec}s.',
           ),
         ),
       );
@@ -62,7 +105,7 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
         builder: (_) => VideoPreviewScreen(
           task: widget.task,
           durationSeconds: _secondsElapsed,
-          videoPath: '/data/user/0/robolens/cache/recording_${DateTime.now().millisecondsSinceEpoch}.mp4',
+          videoPath: recordedPath ?? '/data/user/0/robolens/cache/recording_${DateTime.now().millisecondsSinceEpoch}.mp4',
         ),
       ),
     );
@@ -71,6 +114,7 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _camCtrl?.dispose();
     super.dispose();
   }
 
@@ -94,29 +138,31 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
               width: double.infinity,
               height: double.infinity,
               color: RoboColors.bgCanvas,
-              child: Center(
-                child: Container(
-                  width: 280,
-                  height: 280,
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: RoboColors.coral.withOpacity(0.75),
-                      width: 2,
+              child: _cameraReady && _camCtrl != null
+                  ? CameraPreview(_camCtrl!)
+                  : Center(
+                      child: Container(
+                        width: 280,
+                        height: 280,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: RoboColors.coral.withOpacity(0.75),
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'Keep hands & target objects\ninside the frame',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: RoboColors.coralBright,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'Keep hands & target objects\ninside the frame',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: RoboColors.coralBright,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
             ),
 
             // Top HUD

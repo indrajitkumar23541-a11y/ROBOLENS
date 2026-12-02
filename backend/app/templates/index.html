@@ -455,6 +455,7 @@
                 <button class="feed-top-tab active" data-feed-filter="for_you">For You</button>
               </div>
               <div style="display:flex; gap:8px; align-items:center;">
+                <button class="follow-mini-btn hidden" id="feedSignInBtn" style="padding:6px 11px; font-size:0.72rem;">Sign In</button>
                 <button class="back-btn" id="feedMuteBtn" title="Toggle Sound" style="width:36px; height:36px; font-size:0.95rem; background:rgba(24,26,32,0.65);">🔇</button>
                 <button class="back-btn" id="feedSearchBtn" title="Search Reels" style="width:36px; height:36px; font-size:0.95rem; background:rgba(24,26,32,0.65);">🔍</button>
               </div>
@@ -505,8 +506,11 @@
                   <span class="rail-circle">⚑</span>
                   <span>Report</span>
                 </button>
+                <button class="rail-item" id="feedPrevBtn" title="Previous Reel">
+                  <span class="rail-circle" style="width:34px; height:34px; font-size:0.9rem;">↑</span>
+                </button>
                 <button class="rail-item" id="feedNextBtn" title="Next Reel">
-                  <span class="rail-circle" style="width:36px; height:36px; font-size:0.95rem;">↓</span>
+                  <span class="rail-circle" style="width:34px; height:34px; font-size:0.9rem;">↓</span>
                 </button>
               </div>
             </div>
@@ -641,17 +645,20 @@
         <div style="position:relative; z-index:4; display:flex; justify-content:space-between; align-items:center;">
           <button class="back-btn" id="camCloseBtn" style="background:rgba(24,26,32,0.7);">✕</button>
           <div class="status-pill status-processing" id="camTimerBadge" style="background:rgba(24,26,32,0.85);">00:00</div>
-          <label class="back-btn" style="background:rgba(24,26,32,0.7); font-size:0.95rem;" title="Pick video file">
-            📁
-            <input type="file" id="camFilePicker" accept="video/mp4,video/webm,video/quicktime" class="hidden">
-          </label>
+          <span style="width:36px;"></span>
         </div>
 
         <div class="cam-reticle"></div>
 
         <div style="position:relative; z-index:4; display:flex; flex-direction:column; align-items:center; gap:12px; padding-bottom:12px;">
-          <div style="font-size:0.85rem; font-weight:700;" id="camTaskLabel">Tabletop Cup Pick &amp; Place</div>
-          <button class="shutter-ring" id="camShutterBtn"><div class="shutter-core"></div></button>
+          <div style="font-size:0.85rem; font-weight:700;" id="camTaskLabel">Record or Upload Motion Reel</div>
+          <div style="display:flex; align-items:center; gap:18px;">
+            <label class="btn-secondary" style="height:44px; width:auto; padding:0 16px; font-size:0.78rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <span>📁</span><span>Upload Video</span>
+              <input type="file" id="camFilePicker" accept="video/*,.mp4,.webm,.mov" class="hidden">
+            </label>
+            <button class="shutter-ring" id="camShutterBtn" title="Record Video"><div class="shutter-core"></div></button>
+          </div>
         </div>
       </div>
     </section>

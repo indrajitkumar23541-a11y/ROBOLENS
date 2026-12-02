@@ -33,9 +33,10 @@
 
 | Capability | Technical Realization |
 |---|---|
-| **🎬 TikTok-Style Reels Feed** | Full-bleed vertical video player (`For You` / `Following`), HTTP `206 Byte-Range` streaming, single-tap pause/play, **double-tap floating ❤️ Like**, and swipe navigation. |
+| **🎬 TikTok-Style Reels Feed** | Launches directly into the full-bleed vertical video player (`For You` / `Following`), HTTP `206 Byte-Range` streaming, touch/wheel/keyboard `↑`/`↓` navigation, single-tap pause/play, and **double-tap floating ❤️ Like**. |
+| **🎥 1-Tap Record & Gallery Upload** | Camera recording (`MediaRecorder` / Flutter `CameraController`) + instant **Upload Video** picker (`.mp4`/`.webm`/`.mov`), live preview composer, and automatic creator session handling. |
 | **🤖 Free Robot Motion Capture** | Built-in **OpenCV** (+ optional **MediaPipe** 3D Pose & Hand landmarks) extracts frame-by-frame trajectories `(cx, cy, vx, vy, energy)`, action phases, and `robot_readiness_score`. |
-| **📱 Mobile Web UI & Flutter App** | Cohesive red-black dark mobile/tablet UI served at `/` alongside a native-ready **Flutter (`3.50+`)** app in `mobile/` with custom 3D red-black navbar assets. |
+| **📱 Mobile Web UI & Flutter App** | Cohesive red-black dark mobile/tablet UI served at `/` alongside a **Flutter (`3.50+`)** app (`video_player`, `camera`, custom 3D red-black navbar assets) in `mobile/`. |
 | **💬 Full Social Graph** | Likes (`reel_likes`), threaded Comments (`reel_comments`), Bookmarks (`reel_saves`), Shares (`reel_shares`), Creator Profiles (`@username`), Follow/Followers, and Activity Inbox. |
 | **⚡ Direct-to-S3 & Local Uploads** | Supports both multipart Reel uploads (`POST /api/v1/reels/upload`) and presigned S3 PUT sessions for structured task submissions. |
 | **🔍 Provenance & Quality Gates** | Explicit separation between `AI_GENERATED` segments and `HUMAN_VERIFIED` reviewer labels, backed by Argon2id + JWT rotation & audit logs. |
@@ -166,11 +167,16 @@ docker compose -f infra/docker-compose.yml up -d
 Provisions **PostgreSQL 16** (`5432`), **Redis 7** (`6379`), **MinIO S3** (`9000` / console `9001`), and **Temporal** (`7233` / UI `8233`).
 
 ### 3. Run Flutter App & Tests
+`ApiConstants.baseUrl` automatically resolves `localhost:8000` (Web), `10.0.2.2:8000` (Android Emulator), or `127.0.0.1:8000` (Desktop), or can be overridden for physical devices via `--dart-define`:
+
 ```bash
 cd mobile
 flutter pub get
 flutter analyze
 flutter test
+
+# Run on Chrome or connected device against a custom LAN host:
+# flutter run -d chrome --dart-define=API_BASE_URL=http://192.168.1.10:8000/api/v1
 ```
 
 ### 4. Run Backend Test Suite
