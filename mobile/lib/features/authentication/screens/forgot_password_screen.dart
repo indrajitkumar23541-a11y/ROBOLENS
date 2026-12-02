@@ -23,7 +23,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   void initState() {
     super.initState();
-    _emailCtrl = TextEditingController(text: widget.initialEmail);
+    _emailCtrl = TextEditingController(text: widget.initialEmail)
+      ..addListener(() {
+        if (mounted) setState(() {});
+      });
   }
 
   @override

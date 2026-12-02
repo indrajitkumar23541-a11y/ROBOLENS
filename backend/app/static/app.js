@@ -2,101 +2,121 @@
   'use strict';
 
   const API_BASE = '/api/v1';
-  const STORAGE_KEYS = {
+  const KEYS = {
     access: 'robolens_access_token',
     refresh: 'robolens_refresh_token',
+    onbDone: 'robolens_onboarding_done',
     interests: 'robolens_interests',
+    pin: 'robolens_pin',
+    roleIntent: 'robolens_role_intent',
+    birthday: 'robolens_birthday',
+    nickname: 'robolens_nickname',
+    phone: 'robolens_phone',
+    country: 'robolens_country',
   };
 
-  const DEMO_CREDENTIALS = {
+  const DEMO_USERS = {
     contributor: { email: 'contributor@robolens.ai', password: 'ContributorPassword123!' },
     reviewer: { email: 'reviewer@robolens.ai', password: 'ReviewerPassword123!' },
     enterprise: { email: 'researcher@physical-ai.org', password: 'EnterprisePassword123!' },
     admin: { email: 'admin@robolens.ai', password: 'AdminPassword123!' },
   };
 
-  const VIEW_TITLES = {
-    overview: 'Discover & Telemetry',
-    tasks: 'Task Marketplace',
-    capture: 'Capture & Upload Studio',
-    submissions: 'My Submissions & Provenance',
-    review: 'QA Review Workbench',
-    datasets: 'Datasets & LeRobot/RLDS Exports',
-    audit: 'Operations & Audit Logs',
-  };
+  const ONBOARDING_SLIDES = [
+    {
+      headline: 'Watch robotics actions from around the world',
+      svg: `<svg width="210" height="190" viewBox="0 0 220 200" fill="none">
+        <circle cx="110" cy="100" r="82" fill="#1F222A"/>
+        <rect x="44" y="54" width="94" height="66" rx="14" fill="#2A2E39" stroke="#35383F" stroke-width="2"/>
+        <circle cx="91" cy="87" r="18" fill="#FF4D67"/>
+        <polygon points="86,79 101,87 86,95" fill="#fff"/>
+        <circle cx="152" cy="70" r="16" fill="#FF637A"/>
+        <path d="M134 128c4-22 16-32 28-32s22 10 26 32" fill="#FF4D67"/>
+      </svg>`,
+    },
+    {
+      headline: 'Record & verify actions with AI precision',
+      svg: `<svg width="210" height="190" viewBox="0 0 220 200" fill="none">
+        <circle cx="110" cy="100" r="82" fill="#1F222A"/>
+        <rect x="52" y="58" width="116" height="84" rx="18" fill="#181A20" stroke="#FF4D67" stroke-width="2.5"/>
+        <rect x="66" y="80" width="28" height="14" rx="7" fill="#FF4D67"/>
+        <rect x="98" y="80" width="34" height="14" rx="7" fill="#FF758C"/>
+        <rect x="136" y="80" width="20" height="14" rx="7" fill="#10B981"/>
+        <circle cx="110" cy="116" r="9" fill="#FF4D67"/>
+      </svg>`,
+    },
+    {
+      headline: "Let's build & export Physical AI datasets now!",
+      svg: `<svg width="210" height="190" viewBox="0 0 220 200" fill="none">
+        <circle cx="110" cy="100" r="82" fill="#1F222A"/>
+        <path d="M110 42 L162 70 V128 L110 156 L58 128 V70 Z" fill="#181A20" stroke="#FF4D67" stroke-width="3"/>
+        <path d="M58 70 L110 98 L162 70 M110 98 V156" stroke="#FF4D67" stroke-width="2.5"/>
+        <circle cx="110" cy="98" r="10" fill="#FF4D67"/>
+      </svg>`,
+    },
+  ];
 
-  const INTEREST_OPTIONS = [
+  const INTERESTS = [
     { key: 'tabletop_manipulation', label: 'Tabletop Pick & Place' },
     { key: 'household_manipulation', label: 'Kitchen & Drawer' },
     { key: 'precision_assembly', label: 'Precision Assembly' },
     { key: 'human_robot_collaboration', label: 'Tool Handover' },
     { key: 'deformable_object_manipulation', label: 'Deformable Cables' },
     { key: 'bimanual_tasks', label: 'Bimanual Tasks' },
-    { key: 'egocentric_rgb', label: 'Egocentric RGB' },
     { key: 'cloth_folding', label: 'Cloth Folding' },
+    { key: 'pouring_liquids', label: 'Pouring' },
+    { key: 'doors_hinges', label: 'Doors & Hinges' },
+    { key: 'object_sorting', label: 'Sorting' },
+    { key: 'packing_kitting', label: 'Packing' },
+    { key: 'egocentric_rgb', label: 'Egocentric RGB' },
+    { key: 'warehouse', label: 'Warehouse' },
+    { key: 'lab_bench', label: 'Lab Bench' },
+    { key: 'electronics', label: 'Electronics' },
   ];
 
-  const ONBOARDING_SLIDES = [
-    {
-      title: 'Capture real-world manipulation from anywhere',
-      subtitle: 'Record crisp egocentric demonstrations directly from your smartphone or studio viewport with live HUD framing.',
-      svg: `<svg viewBox="0 0 200 160" width="170" height="140" fill="none">
-        <circle cx="100" cy="80" r="64" fill="#252833"/>
-        <rect x="64" y="34" width="72" height="96" rx="14" fill="#181A20" stroke="#FF4D67" stroke-width="2.5"/>
-        <circle cx="100" cy="76" r="20" fill="rgba(255,77,103,0.18)" stroke="#FF4D67" stroke-width="2"/>
-        <polygon points="94,68 110,76 94,84" fill="#FF4D67"/>
-        <rect x="82" y="110" width="36" height="6" rx="3" fill="#35383F"/>
-      </svg>`,
-    },
-    {
-      title: 'Verify actions with AI + human precision',
-      subtitle: 'OpenCV motion segmentation detects reach, grasp, transport & place phases—verified in our QA Workbench.',
-      svg: `<svg viewBox="0 0 200 160" width="170" height="140" fill="none">
-        <circle cx="100" cy="80" r="64" fill="#252833"/>
-        <rect x="44" y="48" width="112" height="64" rx="14" fill="#181A20" stroke="#35383F" stroke-width="2"/>
-        <rect x="56" y="64" width="26" height="14" rx="7" fill="#FF4D67"/>
-        <rect x="86" y="64" width="34" height="14" rx="7" fill="#FF758C"/>
-        <rect x="124" y="64" width="20" height="14" rx="7" fill="#10B981"/>
-        <path d="M56 94 H144" stroke="#35383F" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="116" cy="94" r="6" fill="#FF4D67"/>
-      </svg>`,
-    },
-    {
-      title: 'Export LeRobot & RLDS datasets now!',
-      subtitle: 'Build reproducible, SHA-256 checksummed robotics training archives ready for Physical AI policies.',
-      svg: `<svg viewBox="0 0 200 160" width="170" height="140" fill="none">
-        <circle cx="100" cy="80" r="64" fill="#252833"/>
-        <path d="M100 36 L142 58 V102 L100 124 L58 102 V58 Z" fill="#181A20" stroke="#FF4D67" stroke-width="2.5"/>
-        <path d="M58 58 L100 80 L142 58 M100 80 V124" stroke="#FF4D67" stroke-width="2"/>
-        <circle cx="100" cy="80" r="8" fill="#FF4D67"/>
-      </svg>`,
-    },
-  ];
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   const state = {
-    currentView: 'overview',
     user: null,
+    onbIndex: 0,
+    interests: new Set(JSON.parse(localStorage.getItem(KEYS.interests) || '["tabletop_manipulation","precision_assembly"]')),
+    roleChoice: localStorage.getItem(KEYS.roleIntent) || 'Contributor',
+    bMonth: 11,
+    bDay: 27,
+    bYear: 1998,
+    pin: '',
+    otp: '',
+    recoveryChannel: 'email',
+    recoveryEmail: '',
+    resetToken: '',
+    otpTimerId: null,
+    otpSeconds: 55,
+    standaloneEdit: false,
     tasks: [],
-    selectedTaskCategory: 'ALL',
-    selectedTask: null,
     submissions: [],
-    selectedSubFilter: 'ALL',
-    activeSubmissionId: null,
     reviewQueue: [],
-    selectedReviewSubId: null,
-    datasets: [],
-    lastExportId: null,
-    authMode: 'login',
-    onbSlideIdx: 0,
-    interests: new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.interests) || '["tabletop_manipulation","precision_assembly"]')),
-    feedTab: 'foryou',
-    feedLikes: 248,
-    feedLiked: false,
+    feedIdx: 0,
+    feedLiked: new Set(),
+    feedSaved: new Set(),
+    feedComments: {},
     feedAnimId: null,
-    // Capture state
+    discoverCat: 'ALL',
+    inboxMode: 'activity',
+    selectedTask: null,
+    reels: [],
+    feedFilter: 'for_you',
+    reelIdx: 0,
+    muted: true,
+    mySocialProfile: null,
+    profileTab: 'posts',
+    profileReels: [],
+    notifications: [],
+    lastViewedReelId: null,
+    // Camera
     stream: null,
     recorder: null,
-    recordedChunks: [],
+    abortRecording: false,
+    chunks: [],
     recTimer: null,
     recSeconds: 0,
     simAnimId: null,
@@ -104,12 +124,12 @@
     mediaName: null,
     mediaMime: 'video/mp4',
     mediaSha256: null,
-    pollTimer: null,
   };
 
-  // ---------------------------------------------------------------------------
-  // Utilities & XSS-safe helpers
-  // ---------------------------------------------------------------------------
+  function $(id) {
+    return document.getElementById(id);
+  }
+
   function escapeHtml(val) {
     if (val === null || val === undefined) return '';
     return String(val)
@@ -120,82 +140,89 @@
       .replace(/'/g, '&#39;');
   }
 
-  function $(id) {
-    return document.getElementById(id);
-  }
-
-  function showToast(message, type = 'info') {
-    const stack = $('toastStack');
-    const el = document.createElement('div');
-    el.className = `toast ${type}`;
-    el.textContent = message;
-    stack.appendChild(el);
-    setTimeout(() => el.remove(), 4500);
-  }
-
-  function formatBytes(bytes) {
-    if (!bytes) return '0 B';
-    const units = ['B', 'KB', 'MB', 'GB'];
-    let i = 0;
-    let val = Number(bytes);
-    while (val >= 1024 && i < units.length - 1) {
-      val /= 1024;
-      i++;
-    }
-    return `${val.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
-  }
-
-  function formatDate(iso) {
-    if (!iso) return '—';
-    try {
-      return new Date(iso).toLocaleString();
-    } catch {
-      return iso;
-    }
-  }
-
-  function badgeClassForStatus(status) {
-    return `badge badge-${String(status || '').toLowerCase()}`;
-  }
-
-  async function computeSha256Hex(blob) {
-    if (!window.crypto || !window.crypto.subtle) return null;
-    const buf = await blob.arrayBuffer();
-    const digest = await window.crypto.subtle.digest('SHA-256', buf);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+  function toast(msg) {
+    const el = $('mobileToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3400);
   }
 
   // ---------------------------------------------------------------------------
-  // API Client with Automatic Single-Use Refresh Token Rotation
+  // Screen & Tab Navigation
   // ---------------------------------------------------------------------------
-  function getAccessToken() {
-    return localStorage.getItem(STORAGE_KEYS.access);
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+    $('app-main').classList.remove('active');
+    stopCamera();
+
+    if (screenId === 'app-main') {
+      $('app-main').classList.add('active');
+      loadAppData();
+    } else {
+      const v = $('feedVideoEl');
+      if (v) v.pause();
+      const el = $(screenId);
+      if (el) el.classList.add('active');
+    }
   }
 
-  function getRefreshToken() {
-    return localStorage.getItem(STORAGE_KEYS.refresh);
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+    document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+
+    const v = $('feedVideoEl');
+    if (tabName === 'home') {
+      if (v && v.src) v.play().catch(() => {});
+      if (!state.reels.length) loadReelsFeed();
+    } else if (v) {
+      v.pause();
+    }
+    if (tabName === 'discover') { loadReelsFeed().then(renderDiscover); }
+    if (tabName === 'inbox') loadInbox();
+    if (tabName === 'profile') renderProfileTab();
+  }
+
+  function openSheet(id) {
+    $(id)?.classList.add('open');
+  }
+
+  function closeSheet(id) {
+    $(id)?.classList.remove('open');
+  }
+
+  function showCongrats(message, nextCallback) {
+    $('congratsMessage').textContent = message;
+    openSheet('sheet-congrats');
+    setTimeout(() => {
+      closeSheet('sheet-congrats');
+      nextCallback();
+    }, 1500);
+  }
+
+  // ---------------------------------------------------------------------------
+  // API Client with Automatic Refresh Token Rotation
+  // ---------------------------------------------------------------------------
+  function getToken() {
+    return localStorage.getItem(KEYS.access);
   }
 
   function saveTokens(access, refresh) {
-    if (access) localStorage.setItem(STORAGE_KEYS.access, access);
-    if (refresh) localStorage.setItem(STORAGE_KEYS.refresh, refresh);
+    if (access) localStorage.setItem(KEYS.access, access);
+    if (refresh) localStorage.setItem(KEYS.refresh, refresh);
   }
 
   function clearTokens() {
-    localStorage.removeItem(STORAGE_KEYS.access);
-    localStorage.removeItem(STORAGE_KEYS.refresh);
+    localStorage.removeItem(KEYS.access);
+    localStorage.removeItem(KEYS.refresh);
   }
 
-  let refreshInFlight = null;
-
+  let refreshPromise = null;
   async function tryRefreshSession() {
-    const rt = getRefreshToken();
+    const rt = localStorage.getItem(KEYS.refresh);
     if (!rt) return false;
-    if (refreshInFlight) return refreshInFlight;
-
-    refreshInFlight = (async () => {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
       try {
         const res = await fetch(`${API_BASE}/auth/refresh`, {
           method: 'POST',
@@ -216,1455 +243,1637 @@
       } catch {
         return false;
       } finally {
-        refreshInFlight = null;
+        refreshPromise = null;
       }
     })();
-
-    return refreshInFlight;
+    return refreshPromise;
   }
 
-  async function apiRequest(path, options = {}, retryOn401 = true) {
+  async function apiRequest(path, options = {}, retry = true) {
     const headers = Object.assign({}, options.headers || {});
-    const token = getAccessToken();
+    const token = getToken();
     if (token && !headers['Authorization']) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    if (options.body && !(options.body instanceof FormData) && !(options.body instanceof URLSearchParams) && !headers['Content-Type']) {
+    if (options.body && !(options.body instanceof URLSearchParams) && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
     }
 
-    const res = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers,
-    });
-
-    if (res.status === 401 && retryOn401 && getRefreshToken()) {
-      const refreshed = await tryRefreshSession();
-      if (refreshed) return apiRequest(path, options, false);
+    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    if (res.status === 401 && retry && localStorage.getItem(KEYS.refresh)) {
+      if (await tryRefreshSession()) return apiRequest(path, options, false);
     }
 
-    const reqId = res.headers.get('X-Request-ID') || '';
     const text = await res.text();
-    let parsed = null;
-    try {
-      parsed = text ? JSON.parse(text) : null;
-    } catch {
-      parsed = null;
-    }
-
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch { json = null; }
     if (!res.ok) {
-      const errMsg = parsed?.error?.message || parsed?.detail || `HTTP ${res.status}`;
-      const err = new Error(reqId ? `${errMsg} [${reqId}]` : errMsg);
-      err.status = res.status;
-      err.requestId = reqId;
-      throw err;
+      const msg = json?.error?.message || json?.detail || `HTTP ${res.status}`;
+      throw new Error(msg);
     }
-    return parsed;
+    return json;
   }
 
   // ---------------------------------------------------------------------------
-  // Navigation, Drawer & Modals
-  // ---------------------------------------------------------------------------
-  function openDrawer() {
-    $('appSidebar')?.classList.add('open');
-    $('sidebarBackdrop')?.classList.add('open');
-  }
-
-  function closeDrawer() {
-    $('appSidebar')?.classList.remove('open');
-    $('sidebarBackdrop')?.classList.remove('open');
-  }
-
-  function openModal(id) {
-    $(id)?.classList.add('open');
-  }
-
-  function closeModal(id) {
-    $(id)?.classList.remove('open');
-  }
-
-  function switchView(view) {
-    closeDrawer();
-    state.currentView = view;
-    document.querySelectorAll('.view-section').forEach((sec) => {
-      sec.classList.toggle('hidden', sec.id !== `view-${view}`);
-    });
-    document.querySelectorAll('.nav-btn[data-view]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.view === view);
-    });
-    document.querySelectorAll('.mobile-nav-btn[data-view]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.view === view);
-    });
-    $('topbarTitle').textContent = VIEW_TITLES[view] || 'ROBOLENS Studio';
-
-    if (view !== 'capture') stopCameraStream();
-
-    if (view === 'overview') loadOverview();
-    else if (view === 'tasks') loadTasks();
-    else if (view === 'capture') prepareCaptureTasks();
-    else if (view === 'submissions') loadSubmissions();
-    else if (view === 'review') loadReviewQueue();
-    else if (view === 'datasets') loadDatasets();
-    else if (view === 'audit') loadOpsAndAudit();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Onboarding Carousel & Robotics Interests Picker (Reference Rows 1 & 3)
+  // Onboarding, Interests, Birthday Wheel, Keypads
   // ---------------------------------------------------------------------------
   function renderOnboardingSlide() {
-    const slide = ONBOARDING_SLIDES[state.onbSlideIdx] || ONBOARDING_SLIDES[0];
-    $('onbSlideContent').innerHTML = `
-      <div class="onboarding-art">${slide.svg}</div>
-      <h2 style="font-size:1.35rem; font-weight:800; line-height:1.25; margin-bottom:10px;">${escapeHtml(slide.title)}</h2>
-      <p class="panel-sub" style="max-width:360px; margin:0 auto; line-height:1.5;">${escapeHtml(slide.subtitle)}</p>
-    `;
-    $('onbDotsRow').innerHTML = ONBOARDING_SLIDES
-      .map((_, i) => `<span class="onb-dot ${i === state.onbSlideIdx ? 'active' : ''}"></span>`)
+    const s = ONBOARDING_SLIDES[state.onbIndex] || ONBOARDING_SLIDES[0];
+    $('onbArtBox').innerHTML = s.svg;
+    $('onbHeadline').textContent = s.headline;
+    $('onbDots').innerHTML = ONBOARDING_SLIDES
+      .map((_, i) => `<span class="onb-dot ${i === state.onbIndex ? 'active' : ''}"></span>`)
       .join('');
-    $('onbNextBtn').textContent = state.onbSlideIdx >= ONBOARDING_SLIDES.length - 1 ? 'Get Started' : 'Next';
+    $('onbNextBtn').textContent = state.onbIndex >= ONBOARDING_SLIDES.length - 1 ? 'Get Started' : 'Next';
   }
 
-  function openOnboardingModal(startAtInterests = false) {
-    state.onbSlideIdx = 0;
-    $('onboardingSlidesWrap').classList.toggle('hidden', startAtInterests);
-    $('onboardingInterestsWrap').classList.toggle('hidden', !startAtInterests);
-    if (startAtInterests) renderInterestChips();
-    else renderOnboardingSlide();
-    openModal('modal-onboarding');
-  }
-
-  function renderInterestChips() {
-    $('interestChipsGrid').innerHTML = INTEREST_OPTIONS
-      .map((opt) => {
-        const active = state.interests.has(opt.key);
-        return `<button type="button" class="chip ${active ? 'active' : ''}" data-interest-key="${escapeHtml(opt.key)}">${escapeHtml(opt.label)}</button>`;
+  function renderInterests() {
+    $('interestGrid').innerHTML = INTERESTS
+      .map((item) => {
+        const active = state.interests.has(item.key);
+        return `<button type="button" class="interest-pill ${active ? 'active' : ''}" data-int-key="${escapeHtml(item.key)}">${escapeHtml(item.label)}</button>`;
       })
       .join('');
   }
 
-  // ---------------------------------------------------------------------------
-  // Authentication & Fill Profile
-  // ---------------------------------------------------------------------------
-  function renderAuthChrome() {
-    const user = state.user;
-    const isAuthed = Boolean(user);
-    $('guestWelcomeBanner').classList.toggle('hidden', isAuthed);
-    $('sidebarLogoutBtn').classList.toggle('hidden', !isAuthed);
-    $('tabProfileBtn').classList.toggle('hidden', !isAuthed);
-    $('sidebarAuthBtn').textContent = isAuthed ? 'Switch User' : 'Sign In';
-    $('topbarAuthBtn').textContent = isAuthed ? user.role : 'Sign In';
+  function initBirthdayWheel() {
+    const mCol = $('wheelMonth');
+    const dCol = $('wheelDay');
+    const yCol = $('wheelYear');
 
-    if (isAuthed) {
-      const displayName = user.full_name || user.email;
-      const initials = displayName.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
-      $('sidebarAvatar').textContent = initials || 'RL';
-      $('sidebarUserName').textContent = displayName;
-      $('sidebarUserRole').textContent = user.role;
-      $('openCreateTaskBtn').classList.toggle('hidden', user.role !== 'ADMIN');
+    mCol.innerHTML = MONTHS.map((m, i) => `<div class="wheel-item ${i === state.bMonth ? 'active' : ''}" data-m="${i}">${m}</div>`).join('');
+    dCol.innerHTML = Array.from({ length: 31 }, (_, i) => `<div class="wheel-item ${i + 1 === state.bDay ? 'active' : ''}" data-d="${i + 1}">${i + 1}</div>`).join('');
+    yCol.innerHTML = Array.from({ length: 50 }, (_, i) => {
+      const yr = 1965 + i;
+      return `<div class="wheel-item ${yr === state.bYear ? 'active' : ''}" data-y="${yr}">${yr}</div>`;
+    }).join('');
 
-      $('profileAvatarPreview').textContent = initials || 'RL';
-      $('profileEmailReadout').textContent = user.email;
-      $('profileRoleReadout').textContent = user.role;
-      $('profileFullNameInput').value = user.full_name || '';
-    } else {
-      $('sidebarAvatar').textContent = '?';
-      $('sidebarUserName').textContent = 'Not Signed In';
-      $('sidebarUserRole').textContent = 'GUEST';
-      $('openCreateTaskBtn').classList.add('hidden');
-    }
+    const syncPreview = () => {
+      $('birthdayPreviewInput').value = `${MONTHS[state.bMonth]} ${state.bDay}, ${state.bYear}`;
+      mCol.querySelectorAll('.wheel-item').forEach((el) => el.classList.toggle('active', Number(el.dataset.m) === state.bMonth));
+      dCol.querySelectorAll('.wheel-item').forEach((el) => el.classList.toggle('active', Number(el.dataset.d) === state.bDay));
+      yCol.querySelectorAll('.wheel-item').forEach((el) => el.classList.toggle('active', Number(el.dataset.y) === state.bYear));
+    };
+
+    mCol.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-m]');
+      if (item) {
+        state.bMonth = Number(item.dataset.m);
+        mCol.scrollTo({ top: state.bMonth * 54, behavior: 'smooth' });
+        syncPreview();
+      }
+    });
+    dCol.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-d]');
+      if (item) {
+        state.bDay = Number(item.dataset.d);
+        dCol.scrollTo({ top: (state.bDay - 1) * 54, behavior: 'smooth' });
+        syncPreview();
+      }
+    });
+    yCol.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-y]');
+      if (item) {
+        state.bYear = Number(item.dataset.y);
+        yCol.scrollTo({ top: (state.bYear - 1965) * 54, behavior: 'smooth' });
+        syncPreview();
+      }
+    });
+
+    let mScrollTimer = null;
+    mCol.addEventListener('scroll', () => {
+      clearTimeout(mScrollTimer);
+      mScrollTimer = setTimeout(() => {
+        const idx = Math.max(0, Math.min(MONTHS.length - 1, Math.round(mCol.scrollTop / 54)));
+        if (idx !== state.bMonth) { state.bMonth = idx; syncPreview(); }
+      }, 60);
+    }, { passive: true });
+    let dScrollTimer = null;
+    dCol.addEventListener('scroll', () => {
+      clearTimeout(dScrollTimer);
+      dScrollTimer = setTimeout(() => {
+        const day = Math.max(1, Math.min(31, Math.round(dCol.scrollTop / 54) + 1));
+        if (day !== state.bDay) { state.bDay = day; syncPreview(); }
+      }, 60);
+    }, { passive: true });
+    let yScrollTimer = null;
+    yCol.addEventListener('scroll', () => {
+      clearTimeout(yScrollTimer);
+      yScrollTimer = setTimeout(() => {
+        const yr = Math.max(1965, Math.min(2014, 1965 + Math.round(yCol.scrollTop / 54)));
+        if (yr !== state.bYear) { state.bYear = yr; syncPreview(); }
+      }, 60);
+    }, { passive: true });
+
+    mCol.scrollTop = state.bMonth * 54;
+    dCol.scrollTop = (state.bDay - 1) * 54;
+    yCol.scrollTop = (state.bYear - 1965) * 54;
+    syncPreview();
   }
 
-  async function hydrateSession() {
-    if (!getAccessToken()) {
+  function renderCodeBoxes(rowId, val, mask = false) {
+    const boxes = $(rowId).querySelectorAll('.code-box');
+    boxes.forEach((box, idx) => {
+      const hasChar = idx < val.length;
+      const isCurrent = idx === val.length;
+      box.classList.toggle('active', isCurrent);
+      box.textContent = hasChar ? (mask ? '●' : val[idx]) : '';
+    });
+  }
+
+  function buildKeypads() {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '⌫'];
+    document.querySelectorAll('.num-keypad').forEach((pad) => {
+      const mode = pad.dataset.keypad;
+      pad.innerHTML = keys.map((k) => `<button type="button" class="keypad-key" data-key="${k}">${k}</button>`).join('');
+      pad.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-key]');
+        if (!btn) return;
+        const k = btn.dataset.key;
+        if (mode === 'pin') {
+          if (k === '⌫') state.pin = state.pin.slice(0, -1);
+          else if (k !== '*' && state.pin.length < 4) state.pin += k;
+          renderCodeBoxes('pinBoxesRow', state.pin, true);
+        } else if (mode === 'otp') {
+          if (k === '⌫') state.otp = state.otp.slice(0, -1);
+          else if (k !== '*' && state.otp.length < 4) state.otp += k;
+          renderCodeBoxes('otpBoxesRow', state.otp, false);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      const onPin = $('screen-create-pin')?.classList.contains('active');
+      const onOtp = $('screen-forgot-otp')?.classList.contains('active');
+      if (!onPin && !onOtp) return;
+
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        if (onPin && state.pin.length < 4) {
+          state.pin += e.key;
+          renderCodeBoxes('pinBoxesRow', state.pin, true);
+        } else if (onOtp && state.otp.length < 4) {
+          state.otp += e.key;
+          renderCodeBoxes('otpBoxesRow', state.otp, false);
+        }
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        if (onPin) {
+          state.pin = state.pin.slice(0, -1);
+          renderCodeBoxes('pinBoxesRow', state.pin, true);
+        } else if (onOtp) {
+          state.otp = state.otp.slice(0, -1);
+          renderCodeBoxes('otpBoxesRow', state.otp, false);
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (onPin) $('pinContinueBtn')?.click();
+        else if (onOtp) $('otpVerifyBtn')?.click();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Auth, Profile & Password Recovery
+  // ---------------------------------------------------------------------------
+  async function hydrateUser() {
+    if (!getToken()) {
       state.user = null;
-      renderAuthChrome();
-      return;
+      return false;
     }
     try {
       const res = await apiRequest('/auth/users/me');
       state.user = res.data;
+      return true;
     } catch {
       clearTokens();
       state.user = null;
-    }
-    renderAuthChrome();
-  }
-
-  function setAuthMode(mode) {
-    state.authMode = mode;
-    const isReg = mode === 'register';
-    const isProf = mode === 'profile';
-
-    $('tabLoginBtn').classList.toggle('active', mode === 'login');
-    $('tabRegisterBtn').classList.toggle('active', isReg);
-    $('tabProfileBtn').classList.toggle('active', isProf);
-
-    $('authForm').classList.toggle('hidden', isProf);
-    $('profileForm').classList.toggle('hidden', !isProf);
-    $('personaQuickFillWrap').classList.toggle('hidden', isProf);
-    $('authFullNameGroup').classList.toggle('hidden', !isReg);
-
-    $('authModalTitle').textContent = isProf
-      ? 'Fill Your Profile'
-      : isReg
-      ? 'Create your Account'
-      : 'Login to your Account';
-    $('authSubmitBtn').textContent = isReg ? 'Sign up' : 'Sign in';
-  }
-
-  async function handleAuthSubmit(e) {
-    e.preventDefault();
-    const email = $('authEmail').value.trim();
-    const password = $('authPassword').value;
-    const fullName = $('authFullName').value.trim();
-    const btn = $('authSubmitBtn');
-    btn.disabled = true;
-
-    try {
-      if (state.authMode === 'register') {
-        await apiRequest('/auth/register', {
-          method: 'POST',
-          body: JSON.stringify({ email, password, full_name: fullName || null }),
-        }, false);
-      }
-
-      const formBody = new URLSearchParams();
-      formBody.set('username', email);
-      formBody.set('password', password);
-      const loginRes = await apiRequest('/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: formBody,
-      }, false);
-
-      saveTokens(loginRes.data.access_token, loginRes.data.refresh_token);
-      await hydrateSession();
-      closeModal('modal-auth');
-      showToast(`Signed in as ${state.user?.email} (${state.user?.role})`, 'success');
-      switchView(state.currentView);
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      btn.disabled = false;
+      return false;
     }
   }
 
-  async function handleProfileSave(e) {
-    e.preventDefault();
-    try {
-      const res = await apiRequest('/auth/users/me', {
-        method: 'PATCH',
-        body: JSON.stringify({ full_name: $('profileFullNameInput').value.trim() }),
-      });
-      state.user = res.data;
-      renderAuthChrome();
-      closeModal('modal-auth');
-      showToast('Profile updated.', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
+  async function loginWithCredentials(email, password, nextScreen = 'app-main') {
+    const form = new URLSearchParams();
+    form.set('username', email);
+    form.set('password', password);
+    const res = await apiRequest('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+    }, false);
+    saveTokens(res.data.access_token, res.data.refresh_token);
+    await hydrateUser();
+    if (nextScreen === 'app-main') {
+      showScreen('app-main');
+      switchTab('home');
+    } else {
+      prefillProfileForm();
+      showScreen(nextScreen);
     }
   }
 
-  async function handleLogout() {
+  function prefillProfileForm() {
+    $('profFullName').value = state.user?.full_name || '';
+    $('profEmail').value = state.user?.email || '';
+    $('profNickname').value = localStorage.getItem(KEYS.nickname) || '';
+    $('profPhone').value = localStorage.getItem(KEYS.phone) || '';
+    $('profCountry').value = localStorage.getItem(KEYS.country) || 'India';
+    const initial = (state.user?.full_name || state.user?.email || 'R')[0].toUpperCase();
+    $('fillAvatarCircle').textContent = initial;
+  }
+
+  function startOtpCountdown() {
+    clearInterval(state.otpTimerId);
+    state.otpSeconds = 55;
+    $('otpResendBtn').textContent = `${state.otpSeconds} s`;
+    state.otpTimerId = setInterval(() => {
+      state.otpSeconds = Math.max(0, state.otpSeconds - 1);
+      $('otpResendBtn').textContent = state.otpSeconds > 0 ? `${state.otpSeconds} s` : 'Resend now';
+      if (state.otpSeconds === 0) clearInterval(state.otpTimerId);
+    }, 1000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Live Feed, Tasks, Capture, Inbox, Profile
+  // ---------------------------------------------------------------------------
+  async function loadAppData() {
+    await Promise.all([loadReelsFeed(), loadTasks(), loadSubmissions()]);
+    renderDiscover();
+    updateFeedOverlay();
+    renderProfileTab();
+  }
+
+  async function loadReelsFeed() {
     try {
-      await apiRequest('/auth/logout', {
-        method: 'POST',
-        body: JSON.stringify({ refresh_token: getRefreshToken() }),
-      }, false);
+      const q = encodeURIComponent(state.feedFilter || 'for_you');
+      const res = await apiRequest(`/reels/feed?tab=${q}&limit=30`, {}, Boolean(getToken()));
+      state.reels = res.data || [];
+      if (state.reelIdx >= state.reels.length) state.reelIdx = 0;
+      renderDiscover();
+      updateFeedOverlay();
     } catch {
-      // Clear local session even if token already expired
+      // Fallback gracefully if offline
     }
-    clearTokens();
-    state.user = null;
-    state.tasks = [];
-    state.submissions = [];
-    state.reviewQueue = [];
-    state.datasets = [];
-    renderAuthChrome();
-    closeModal('modal-auth');
-    showToast('Session revoked and signed out.', 'success');
-    switchView('overview');
   }
 
-  // ---------------------------------------------------------------------------
-  // Vertical Episode Feed Stage & Bottom Sheets (Reference Row 5-6)
-  // ---------------------------------------------------------------------------
-  function startFeedCanvasLoop() {
-    const canvas = $('feedPreviewCanvas');
+  async function loadTasks() {
+    if (!state.user) {
+      if (!state.tasks.length) state.tasks = [currentFeedTask()];
+      return;
+    }
+    try {
+      const res = await apiRequest('/tasks?limit=100');
+      state.tasks = (res.data && res.data.length) ? res.data : [currentFeedTask()];
+    } catch {
+      if (!state.tasks.length) state.tasks = [currentFeedTask()];
+    }
+  }
+
+  async function loadSubmissions() {
+    if (!state.user) return;
+    try {
+      const res = await apiRequest('/submissions?limit=100');
+      state.submissions = res.data?.items || [];
+    } catch {
+      state.submissions = [];
+    }
+  }
+
+  function startFeedCanvas() {
+    const canvas = $('feedCanvas');
     if (!canvas || state.feedAnimId) return;
     const ctx = canvas.getContext('2d');
     let t = 0;
 
-    const frame = () => {
-      if (!canvas.isConnected) return;
-      const w = (canvas.width = canvas.clientWidth || 640);
-      const h = (canvas.height = canvas.clientHeight || 460);
+    const loop = () => {
+      if (!$('app-main').classList.contains('active')) {
+        state.feedAnimId = null;
+        return;
+      }
+      const w = (canvas.width = canvas.clientWidth || 393);
+      const h = (canvas.height = canvas.clientHeight || 720);
       t += 0.025;
 
-      // Matte charcoal studio background + subtle grid
-      ctx.fillStyle = '#14161b';
+      ctx.fillStyle = '#14161B';
       ctx.fillRect(0, 0, w, h);
 
       ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < w; x += 48) {
+      for (let x = 0; x < w; x += 44) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       }
-      for (let y = 0; y < h; y += 48) {
+      for (let y = 0; y < h; y += 44) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
 
-      // Tabletop workspace surface
-      ctx.fillStyle = '#1f222a';
+      ctx.fillStyle = '#1F222A';
       ctx.beginPath();
-      ctx.roundRect(w * 0.1, h * 0.48, w * 0.8, h * 0.36, 18);
+      ctx.roundRect(w * 0.08, h * 0.42, w * 0.84, h * 0.28, 22);
       ctx.fill();
 
-      // Target tray
-      ctx.strokeStyle = 'rgba(16,185,129,0.7)';
+      ctx.strokeStyle = 'rgba(16,185,129,0.6)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(w * 0.64, h * 0.56, 86, 56);
+      ctx.strokeRect(w * 0.62, h * 0.5, 84, 54);
 
-      // Animated manipulation object + Coral tracking reticle
-      const prog = (Math.sin(t) + 1) / 2;
-      const objX = w * 0.24 + prog * (w * 0.44);
-      const objY = h * 0.62 - Math.sin(prog * Math.PI) * (h * 0.18);
+      const phase = (Math.sin(t + state.feedIdx) + 1) / 2;
+      const ox = w * 0.24 + phase * (w * 0.44);
+      const oy = h * 0.54 - Math.sin(phase * Math.PI) * (h * 0.14);
 
-      ctx.fillStyle = '#ff4d67';
+      ctx.fillStyle = '#FF4D67';
       ctx.beginPath();
-      ctx.roundRect(objX - 24, objY - 28, 48, 56, 12);
+      ctx.roundRect(ox - 24, oy - 30, 48, 60, 14);
       ctx.fill();
 
-      ctx.strokeStyle = '#ff758c';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.strokeRect(objX - 36, objY - 40, 72, 80);
-      ctx.setLineDash([]);
+      ctx.strokeStyle = '#FF637A';
+      ctx.strokeRect(ox - 34, oy - 40, 68, 80);
 
-      ctx.fillStyle = '#ff4d67';
-      ctx.fillRect(objX - 36, objY - 58, 96, 16);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('TARGET 0.96', objX - 31, objY - 46);
-
-      state.feedAnimId = requestAnimationFrame(frame);
+      state.feedAnimId = requestAnimationFrame(loop);
     };
-    frame();
+    loop();
   }
 
-  function updateFeedCardFromState() {
-    const task = state.tasks[0];
-    const sub = state.submissions[0];
-    if (task) {
-      $('feedTaskTitle').textContent = task.title;
-      $('feedTaskSubtitle').textContent = `@robolens · ${task.category} · +${task.reward_amount} pts`;
-      $('feedTaskDesc').textContent = task.description;
+  function currentFeedTask() {
+    if (state.tasks.length) {
+      return state.tasks[state.feedIdx % state.tasks.length];
     }
-    if (sub) {
-      $('feedEpisodeBadge').textContent = sub.status;
-      $('feedEpisodeBadge').className = badgeClassForStatus(sub.status);
+    return {
+      id: 'task_cup_manipulation_v1',
+      title: 'Tabletop Cup Pick & Place',
+      category: 'tabletop_manipulation',
+      description: 'Pick up cup from table, rotate 90°, and place gently into tray.',
+      instructions_md: 'Frame 30° from above. Keep cup and hand visible.',
+      expected_duration_min: 8,
+      expected_duration_max: 35,
+      reward_amount: 150,
+    };
+  }
+
+  function currentReel() {
+    if (state.reels.length) {
+      const len = state.reels.length;
+      const idx = ((state.reelIdx % len) + len) % len;
+      return state.reels[idx];
+    }
+    return null;
+  }
+
+  function formatCompactCount(n) {
+    const num = Number(n || 0);
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+    return String(num);
+  }
+
+  function updateFeedOverlay() {
+    const reel = currentReel();
+    const videoEl = $('feedVideoEl');
+    const canvasEl = $('feedCanvas');
+
+    if (!reel) {
+      if (videoEl) { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.classList.add('hidden'); }
+      if (canvasEl) { canvasEl.classList.remove('hidden'); startFeedCanvas(); }
+      const task = currentFeedTask();
+      $('feedCreatorName').textContent = state.feedFilter === 'following' ? 'No following reels yet' : '@robolens_lab';
+      $('feedCreatorAvatar').textContent = 'R';
+      $('feedFollowBtn').classList.add('hidden');
+      $('feedTaskCat').textContent = String(task.category || '').replace(/_/g, ' ');
+      $('feedEpisodeDesc').textContent = state.feedFilter === 'following'
+        ? 'Follow creators on For You to see their Reels here!'
+        : task.description;
+      $('feedHashtags').textContent = '#robotics #robolens';
+      $('feedMotionBadgeTxt').textContent = 'Motion Capture Ready';
+      $('feedMusicLabel').textContent = '🎵 ROBOLENS Original';
+      return;
+    }
+
+    if (canvasEl) canvasEl.classList.add('hidden');
+    if (videoEl) {
+      videoEl.classList.remove('hidden');
+      videoEl.muted = state.muted;
+      if (videoEl.getAttribute('data-reel-id') !== reel.id) {
+        videoEl.setAttribute('data-reel-id', reel.id);
+        videoEl.src = reel.video_url;
+        videoEl.load();
+      }
+      if ($('app-main').classList.contains('active') && $('tab-home').classList.contains('active')) {
+        videoEl.play().catch(() => {});
+        $('feedPlayBadge')?.classList.add('hidden');
+      }
+    }
+
+    if (state.lastViewedReelId !== reel.id) {
+      state.lastViewedReelId = reel.id;
+      fetch(`${API_BASE}/reels/${encodeURIComponent(reel.id)}/view`, { method: 'POST' }).catch(() => {});
+    }
+
+    const creator = reel.creator || {};
+    const uname = creator.username || 'creator';
+    $('feedCreatorName').textContent = `@${uname}`;
+    $('feedCreatorAvatar').textContent = (creator.full_name || uname || 'R')[0].toUpperCase();
+    $('feedTaskCat').textContent = `${String(reel.motion_category || '').replace(/_/g, ' ')} · ${formatCompactCount(reel.views_count)} views`;
+    $('feedEpisodeDesc').textContent = reel.caption || 'Real-world action reel';
+    $('feedHashtags').textContent = (reel.hashtags || []).map((t) => `#${t}`).join(' ') || '#robotics';
+    $('feedMusicLabel').textContent = `🎵 ${reel.music_title || 'Original Sound'}`;
+    $('feedMotionBadgeTxt').textContent = `${Math.round(reel.robot_readiness_score || 0)}% Robot Ready · ${reel.motion_frames_count || 0} pts`;
+
+    const followBtn = $('feedFollowBtn');
+    if (followBtn) {
+      const isMe = state.user && creator.user_id === state.user.id;
+      followBtn.classList.toggle('hidden', Boolean(isMe));
+      followBtn.textContent = creator.is_following ? 'Following' : '+ Follow';
+      followBtn.classList.toggle('following', Boolean(creator.is_following));
+    }
+
+    $('railLikeBtn').classList.toggle('liked', Boolean(reel.is_liked));
+    $('railLikeTxt').textContent = formatCompactCount(reel.likes_count);
+    $('railCommentTxt').textContent = formatCompactCount(reel.comments_count);
+    $('railSaveBtn').classList.toggle('liked', Boolean(reel.is_saved));
+    $('railSaveTxt').textContent = formatCompactCount(reel.saves_count);
+    $('railShareTxt').textContent = reel.shares_count ? formatCompactCount(reel.shares_count) : 'Share';
+    $('feedMuteBtn').textContent = state.muted ? '🔇' : '🔊';
+  }
+
+  async function openCommentsSheet() {
+    const reel = currentReel();
+    if (!reel) return;
+    $('commentsSheetTitle').textContent = `${reel.comments_count || 0} Comments`;
+    $('commentsSheetList').innerHTML = `<p class="sub-copy">Loading comments...</p>`;
+    openSheet('sheet-comments');
+
+    try {
+      const res = await apiRequest(`/reels/${encodeURIComponent(reel.id)}/comments`, {}, false);
+      const list = res.data || [];
+      $('commentsSheetTitle').textContent = `${list.length} Comments`;
+      $('commentsSheetList').innerHTML = list.length
+        ? list
+            .map((c) => `
+              <div style="display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">
+                <div class="profile-avatar-circle" style="width:32px; height:32px; font-size:0.78rem; flex-shrink:0;">${escapeHtml((c.username || 'U')[0].toUpperCase())}</div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-weight:700; font-size:0.8rem; color:var(--text-sec);">@${escapeHtml(c.username)}</div>
+                  <div style="font-size:0.84rem; color:#fff; margin-top:2px;">${escapeHtml(c.body)}</div>
+                </div>
+              </div>
+            `)
+            .join('')
+        : `<p class="sub-copy" style="text-align:center; padding:16px 0;">Be the first to comment!</p>`;
+    } catch (e) {
+      $('commentsSheetList').innerHTML = `<p class="sub-copy" style="color:var(--coral);">${escapeHtml(e.message)}</p>`;
     }
   }
 
-  async function openFeedAnnotationsSheet() {
-    const sub = state.submissions[0];
-    openModal('modal-sheet-annotations');
+  async function openMotionInspector(reel) {
+    if (!reel) return;
+    $('detailSheetTitle').textContent = '🤖 Robot Motion Capture Data';
+    $('detailSheetBody').innerHTML = `<p class="sub-copy">Loading kinematics &amp; action trajectory...</p>`;
+    openSheet('sheet-detail');
 
-    if (sub && state.user) {
+    try {
+      const res = await apiRequest(`/reels/${encodeURIComponent(reel.id)}/motion`, {}, false);
+      const m = res.data;
+      const summary = m.summary || {};
+      const phases = summary.action_phases || [];
+      const traj = m.sample_trajectory || [];
+      const maxE = Math.max(1, ...traj.map((p) => Number(p.motion_energy || 0)));
+
+      $('detailSheetBody').innerHTML = `
+        <div class="profile-stats-row" style="margin-bottom:12px;">
+          <div><div class="stat-num" style="color:var(--emerald);">${m.robot_readiness_score}%</div><div class="stat-lbl">Robot Ready</div></div>
+          <div><div class="stat-num">${m.motion_frames_count}</div><div class="stat-lbl">Traj Frames</div></div>
+          <div><div class="stat-num">${m.fps}</div><div class="stat-lbl">FPS</div></div>
+        </div>
+        <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">Motion Energy Curve (Hand/Body Velocity)</div>
+        <div class="motion-bars" style="margin-bottom:12px;">
+          ${traj.length ? traj.map((p) => {
+            const h = Math.max(10, Math.round((Number(p.motion_energy || 0) / maxE) * 100));
+            return `<div class="motion-bar" style="height:${h}%;" title="t=${p.t_ms}ms energy=${p.motion_energy}"></div>`;
+          }).join('') : '<span class="sub-copy">No trajectory samples</span>'}
+        </div>
+        <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">Segmented Action Phases</div>
+        ${phases.map((p) => `
+          <div style="display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
+            <span>${escapeHtml(p.label)} (${p.start_time_ms}–${p.end_time_ms}ms)</span>
+            <span class="status-pill status-approved">${Math.round((p.confidence || 0.85) * 100)}%</span>
+          </div>
+        `).join('')}
+        ${m.trajectory_url ? `
+          <a href="${escapeHtml(m.trajectory_url)}" download class="btn-coral" style="margin-top:14px; text-decoration:none; height:44px; font-size:0.84rem;">⬇ Download Robot Trajectory JSON</a>
+        ` : ''}
+      `;
+    } catch (e) {
+      $('detailSheetBody').innerHTML = `<p class="sub-copy" style="color:var(--coral);">${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  async function openCreatorProfileSheet(userId) {
+    $('detailSheetTitle').textContent = 'Creator Profile';
+    $('detailSheetBody').innerHTML = `<p class="sub-copy">Loading profile...</p>`;
+    openSheet('sheet-detail');
+    try {
+      const [profRes, vidsRes] = await Promise.all([
+        apiRequest(`/reels/users/${encodeURIComponent(userId)}/profile`, {}, Boolean(getToken())),
+        apiRequest(`/reels/users/${encodeURIComponent(userId)}/videos?tab=posts`, {}, Boolean(getToken())),
+      ]);
+      const p = profRes.data;
+      const vids = vidsRes.data || [];
+      const isMe = state.user && p.user_id === state.user.id;
+      $('detailSheetTitle').textContent = `@${p.username}`;
+      $('detailSheetBody').innerHTML = `
+        <div style="text-align:center; margin-bottom:12px;">
+          <div class="profile-avatar-circle" style="width:68px; height:68px; margin:0 auto 8px auto;">${escapeHtml((p.full_name || p.username)[0].toUpperCase())}</div>
+          <div style="font-weight:800; font-size:1rem;">${escapeHtml(p.full_name || p.username)}</div>
+          <div style="font-size:0.78rem; color:var(--text-sec); margin-top:4px;">${escapeHtml(p.bio || '')}</div>
+        </div>
+        <div class="profile-stats-row">
+          <div><div class="stat-num">${p.following_count}</div><div class="stat-lbl">Following</div></div>
+          <div><div class="stat-num" id="modalCreatorFollowers">${p.followers_count}</div><div class="stat-lbl">Followers</div></div>
+          <div><div class="stat-num">${p.likes_received_count}</div><div class="stat-lbl">Likes</div></div>
+        </div>
+        ${!isMe ? `<button class="btn-coral" id="modalFollowBtn" style="height:40px; margin-bottom:12px;">${p.is_following ? 'Following' : '+ Follow Creator'}</button>` : ''}
+        <div class="reel-grid-3">
+          ${vids.map((r) => `
+            <div class="reel-thumb-card" data-jump-reel="${escapeHtml(r.id)}">
+              <img src="${escapeHtml(r.thumbnail_url || '/static/robolens-logo.png')}" alt="Reel">
+              <div class="reel-thumb-overlay">▶ ${formatCompactCount(r.views_count)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      $('detailSheetBody').querySelectorAll('[data-jump-reel]').forEach((el) => {
+        el.onclick = () => {
+          closeSheet('sheet-detail');
+          playReelById(el.dataset.jumpReel);
+        };
+      });
+      const fb = $('modalFollowBtn');
+      if (fb) {
+        fb.onclick = async () => {
+          if (!state.user) { closeSheet('sheet-detail'); showScreen('screen-lets-in'); toast('Sign in to follow creators.'); return; }
+          const fr = await apiRequest(`/reels/users/${encodeURIComponent(userId)}/follow`, { method: 'POST' });
+          fb.textContent = fr.data.is_following ? 'Following' : '+ Follow Creator';
+          $('modalCreatorFollowers').textContent = fr.data.followers_count;
+          loadReelsFeed();
+        };
+      }
+    } catch (e) {
+      $('detailSheetBody').innerHTML = `<p class="sub-copy" style="color:var(--coral);">${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  function playReelById(reelId) {
+    let idx = state.reels.findIndex((r) => r.id === reelId);
+    if (idx === -1) {
+      const fromProf = state.profileReels.find((r) => r.id === reelId);
+      if (fromProf) { state.reels.unshift(fromProf); idx = 0; }
+    }
+    if (idx >= 0) state.reelIdx = idx;
+    showScreen('app-main');
+    switchTab('home');
+    updateFeedOverlay();
+  }
+
+  function renderDiscover() {
+    const cats = ['ALL', ...new Set(state.reels.map((r) => r.motion_category).filter(Boolean))];
+    $('discoverFilterPills').innerHTML = cats
+      .map((c) => `<button class="interest-pill ${state.discoverCat === c ? 'active' : ''}" data-dcat="${escapeHtml(c)}" style="padding:7px 14px; font-size:0.74rem;">${escapeHtml(c.replace(/_/g, ' '))}</button>`)
+      .join('');
+
+    const q = ($('discoverSearchInput').value || '').trim().toLowerCase();
+    const list = state.reels.filter((r) => {
+      const catOk = state.discoverCat === 'ALL' || r.motion_category === state.discoverCat;
+      const text = `${r.caption} ${(r.hashtags || []).join(' ')} ${r.creator?.username || ''} ${r.motion_category}`.toLowerCase();
+      return catOk && (!q || text.includes(q));
+    });
+
+    $('discoverTaskList').innerHTML = list.length
+      ? list
+          .map((r) => `
+            <div class="reel-thumb-card" data-play-reel="${escapeHtml(r.id)}">
+              <img src="${escapeHtml(r.thumbnail_url || '/static/robolens-logo.png')}" alt="${escapeHtml(r.caption)}">
+              <div style="position:absolute; top:8px; left:8px; background:rgba(16,185,129,0.88); color:#042f2e; font-size:0.65rem; font-weight:800; padding:3px 7px; border-radius:999px;">🤖 ${Math.round(r.robot_readiness_score || 0)}%</div>
+              <div class="reel-thumb-overlay">
+                <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@${escapeHtml(r.creator?.username || 'creator')}</div>
+                <div style="font-size:0.66rem; color:#d4d4d8; margin-top:2px;">▶ ${formatCompactCount(r.views_count)} · ♥ ${formatCompactCount(r.likes_count)}</div>
+              </div>
+            </div>
+          `)
+          .join('')
+      : `<div class="m-card" style="grid-column:1/-1;">No matching reels found.</div>`;
+  }
+
+  function openTaskDetail(task) {
+    state.selectedTask = task;
+    $('tdCategory').textContent = String(task.category || '').toUpperCase();
+    $('tdReward').textContent = `₹${task.reward_amount || 150}`;
+    $('tdTitle').textContent = task.title;
+    $('tdDesc').textContent = task.description;
+    $('tdMeta').textContent = `Target Duration: ${task.expected_duration_min || 8}s – ${task.expected_duration_max || 35}s`;
+    $('tdInstructions').textContent = task.instructions_md || 'Ensure clear lighting and steady framing.';
+    showScreen('screen-task-detail');
+  }
+
+  async function loadInbox() {
+    const box = $('inboxListContainer');
+    if (state.inboxMode === 'activity') {
+      if (!state.user) {
+        box.innerHTML = `<div class="m-card" style="text-align:center; color:var(--text-muted);">Sign in to see Likes, Comments, Followers &amp; Robot Motion alerts.</div>`;
+        return;
+      }
       try {
-        const res = await apiRequest(`/submissions/${encodeURIComponent(sub.id)}/annotations`);
-        const annos = res.data || [];
-        $('sheetAnnoSub').textContent = `Episode ${sub.episode_id.slice(0, 12)} · ${annos.length} segment(s)`;
-        renderTimelineBar($('sheetAnnoTimeline'), annos);
-        $('sheetAnnoList').innerHTML = annos.length
-          ? annos
-              .map((a) => `
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border-subtle); font-size:0.82rem;">
-                  <div>
-                    <strong>${escapeHtml(a.label)}</strong>
-                    <span class="mono" style="color:var(--text-muted); margin-left:6px;">${a.start_time_ms}–${a.end_time_ms}ms</span>
+        const res = await apiRequest('/reels/notifications/list');
+        const notes = res.data || [];
+        state.notifications = notes;
+        box.innerHTML = notes.length
+          ? notes
+              .map((n) => `
+                <div class="m-card" ${n.reel_id ? `data-note-reel="${escapeHtml(n.reel_id)}"` : ''} style="cursor:${n.reel_id ? 'pointer' : 'default'};">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="font-size:0.84rem; font-weight:600; color:#fff;">${escapeHtml(n.message)}</div>
+                    <span class="status-pill ${n.type === 'MOTION_READY' ? 'status-approved' : 'status-processing'}">${escapeHtml(n.type)}</span>
                   </div>
-                  <span class="badge ${a.source === 'HUMAN_VERIFIED' ? 'badge-human' : 'badge-ai'}">${escapeHtml(a.source)}</span>
                 </div>
               `)
               .join('')
-          : `<div class="panel-sub" style="padding:12px 0;">No annotations generated yet for this episode.</div>`;
-        return;
-      } catch {
-        // Fallback below
+          : `<div class="m-card" style="text-align:center; color:var(--text-muted);">No activity yet. Post a Reel or engage with creators!</div>`;
+        apiRequest('/reels/notifications/read', { method: 'POST' }).catch(() => {});
+      } catch (e) {
+        box.innerHTML = `<div class="m-card" style="color:var(--coral);">${escapeHtml(e.message)}</div>`;
       }
-    }
-
-    const sampleAnnos = [
-      { label: 'reach_for_object', start_time_ms: 0, end_time_ms: 2800, source: 'AI_GENERATED' },
-      { label: 'grasp_object', start_time_ms: 2800, end_time_ms: 5600, source: 'AI_GENERATED' },
-      { label: 'transport_object', start_time_ms: 5600, end_time_ms: 9200, source: 'HUMAN_VERIFIED' },
-      { label: 'place_object', start_time_ms: 9200, end_time_ms: 12000, source: 'HUMAN_VERIFIED' },
-    ];
-    $('sheetAnnoSub').textContent = 'Sample CV Motion Segmentation Preview';
-    renderTimelineBar($('sheetAnnoTimeline'), sampleAnnos);
-    $('sheetAnnoList').innerHTML = sampleAnnos
-      .map((a) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border-subtle); font-size:0.82rem;">
-          <div>
-            <strong>${escapeHtml(a.label)}</strong>
-            <span class="mono" style="color:var(--text-muted); margin-left:6px;">${a.start_time_ms}–${a.end_time_ms}ms</span>
-          </div>
-          <span class="badge ${a.source === 'HUMAN_VERIFIED' ? 'badge-human' : 'badge-ai'}">${escapeHtml(a.source)}</span>
-        </div>
-      `)
-      .join('');
-  }
-
-  // ---------------------------------------------------------------------------
-  // Overview & Health Telemetry
-  // ---------------------------------------------------------------------------
-  async function loadHealthProbe() {
-    const dot = $('liveHealthDot');
-    const txt = $('liveHealthText');
-    try {
-      const t0 = performance.now();
-      const res = await fetch(`${API_BASE}/health/ready`);
-      const ms = Math.round(performance.now() - t0);
-      const json = await res.json();
-      const info = json.data || {};
-      const status = info.status || 'UNKNOWN';
-      const dbBackend = info.database_backend || 'unknown';
-
-      dot.className = 'status-dot' + (status === 'HEALTHY' ? '' : status === 'DEGRADED' ? ' warn' : ' err');
-      txt.textContent = `${status} · ${dbBackend.toUpperCase()} · ${ms}ms`;
-
-      $('kpiHealthStatus').textContent = status;
-      $('kpiDbBackend').textContent = `DB Engine: ${dbBackend}`;
-
-      const services = info.services || {};
-      $('serviceHealthGrid').innerHTML = Object.entries(services)
-        .map(([name, val]) => {
-          const upper = String(val).toUpperCase();
-          const cls = upper === 'UP' ? 'badge-up' : upper === 'DISABLED' ? 'badge-disabled' : upper === 'OFFLINE' ? 'badge-offline' : 'badge-down';
-          return `
-            <div class="panel" style="padding:12px; background:var(--bg-surface); display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:0.8rem; font-weight:600; text-transform:capitalize;">${escapeHtml(name.replace('_', ' '))}</span>
-              <span class="badge ${cls}">${escapeHtml(val)}</span>
-            </div>
-          `;
-        })
-        .join('');
-    } catch {
-      dot.className = 'status-dot err';
-      txt.textContent = 'API OFFLINE';
-      $('kpiHealthStatus').textContent = 'OFFLINE';
-    }
-  }
-
-  async function loadOverview() {
-    startFeedCanvasLoop();
-    await loadHealthProbe();
-    if (!state.user) {
-      $('kpiTasks').textContent = '—';
-      $('kpiSubmissions').textContent = '—';
-      $('kpiApprovedSub').textContent = 'Sign in to load live counts';
-      $('kpiReviewQueue').textContent = '—';
       return;
     }
-
-    try {
-      const tasksRes = await apiRequest('/tasks?limit=100');
-      state.tasks = tasksRes.data || [];
-      $('kpiTasks').textContent = String(state.tasks.length);
-      $('badge-tasks-count').textContent = String(state.tasks.length);
-    } catch {
-      $('kpiTasks').textContent = '—';
-    }
-
-    try {
-      const subsRes = await apiRequest('/submissions?limit=100');
-      const items = subsRes.data?.items || [];
-      state.submissions = items;
-      const approved = items.filter((s) => s.status === 'APPROVED').length;
-      $('kpiSubmissions').textContent = String(subsRes.data?.total ?? items.length);
-      $('kpiApprovedSub').textContent = `Approved episodes: ${approved}`;
-      $('badge-subs-count').textContent = String(subsRes.data?.total ?? items.length);
-    } catch {
-      $('kpiSubmissions').textContent = '—';
-    }
-
-    if (state.user.role === 'REVIEWER' || state.user.role === 'ADMIN') {
-      try {
-        const qRes = await apiRequest('/reviews/queue');
-        const q = qRes.data || [];
-        $('kpiReviewQueue').textContent = String(q.length);
-        $('badge-review-count').textContent = String(q.length);
-      } catch {
-        $('kpiReviewQueue').textContent = '—';
-      }
+    if (state.inboxMode === 'mine') {
+      await loadSubmissions();
+      box.innerHTML = state.submissions.length
+        ? state.submissions
+            .map((s) => `
+              <div class="m-card" data-sub-id="${escapeHtml(s.id)}" style="cursor:pointer;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <div style="font-weight:800;">Episode ${escapeHtml(s.episode_id.slice(0, 8))}</div>
+                    <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Task: ${escapeHtml(s.task_id)}</div>
+                  </div>
+                  <span class="status-pill status-${escapeHtml(s.status.toLowerCase())}">${escapeHtml(s.status)}</span>
+                </div>
+              </div>
+            `)
+            .join('')
+        : `<div class="m-card" style="text-align:center; color:var(--text-muted);">No submissions yet. Tap + below to record!</div>`;
     } else {
-      $('kpiReviewQueue').textContent = 'RBAC';
+      if (!state.user || !['REVIEWER', 'ADMIN'].includes(state.user.role)) {
+        box.innerHTML = `<div class="m-card" style="color:var(--amber);">QA Review Queue requires REVIEWER or ADMIN account.</div>`;
+        return;
+      }
+      try {
+        const res = await apiRequest('/reviews/queue');
+        state.reviewQueue = res.data || [];
+        box.innerHTML = state.reviewQueue.length
+          ? state.reviewQueue
+              .map((q) => `
+                <div class="m-card" data-qa-id="${escapeHtml(q.submission_id)}" style="cursor:pointer;">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                      <div style="font-weight:800;">${escapeHtml(q.task_title)}</div>
+                      <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">${escapeHtml(q.annotation_count)} annotations</div>
+                    </div>
+                    <span class="status-pill status-${escapeHtml(q.status.toLowerCase())}">${escapeHtml(q.status)}</span>
+                  </div>
+                </div>
+              `)
+              .join('')
+          : `<div class="m-card" style="color:var(--text-muted);">Review queue is empty.</div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="m-card" style="color:var(--coral);">${escapeHtml(e.message)}</div>`;
+      }
     }
-
-    updateFeedCardFromState();
   }
 
-  // ---------------------------------------------------------------------------
-  // Task Marketplace
-  // ---------------------------------------------------------------------------
-  async function loadTasks() {
-    const grid = $('tasksGrid');
-    if (!state.user) {
-      grid.innerHTML = `<div class="panel" style="grid-column:1/-1;">Sign in to browse active robotics collection tasks.</div>`;
-      return;
-    }
+  async function inspectSubmissionSheet(subId, isQa = false) {
+    $('detailSheetTitle').textContent = isQa ? 'QA Episode Review' : 'Episode Provenance';
+    $('detailSheetBody').innerHTML = `<p class="sub-copy">Loading annotations...</p>`;
+    openSheet('sheet-detail');
 
-    grid.innerHTML = `<div class="panel" style="grid-column:1/-1;">Loading active tasks...</div>`;
     try {
-      const res = await apiRequest('/tasks?limit=100');
-      state.tasks = res.data || [];
-      $('badge-tasks-count').textContent = String(state.tasks.length);
-      renderTaskFilters();
-      renderTasksGrid();
-    } catch (err) {
-      grid.innerHTML = `<div class="panel" style="grid-column:1/-1; color:var(--rose);">${escapeHtml(err.message)}</div>`;
-    }
-  }
-
-  function renderTaskFilters() {
-    const cats = ['ALL', ...new Set(state.tasks.map((t) => t.category))];
-    $('taskCategoryChips').innerHTML = cats
-      .map((cat) => `<button class="chip ${state.selectedTaskCategory === cat ? 'active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`)
-      .join('');
-  }
-
-  function renderTasksGrid() {
-    const q = ($('taskSearchInput').value || '').trim().toLowerCase();
-    const filtered = state.tasks.filter((t) => {
-      const catOk = state.selectedTaskCategory === 'ALL' || t.category === state.selectedTaskCategory;
-      const textOk = !q || t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
-      return catOk && textOk;
-    });
-
-    if (!filtered.length) {
-      $('tasksGrid').innerHTML = `<div class="panel" style="grid-column:1/-1;">No matching tasks found.</div>`;
-      return;
-    }
-
-    $('tasksGrid').innerHTML = filtered
-      .map((t) => `
-        <div class="task-card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <span class="badge badge-processing">${escapeHtml(t.category)}</span>
-            <span class="badge badge-approved">+${escapeHtml(t.reward_amount)} pts</span>
-          </div>
-          <div>
-            <div style="font-size:1rem; font-weight:700; margin-bottom:4px;">${escapeHtml(t.title)}</div>
-            <div style="font-size:0.8rem; color:var(--text-secondary); line-height:1.45;">${escapeHtml(t.description)}</div>
-          </div>
-          <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:10px; border-top:1px solid var(--border-subtle);">
-            <span class="mono" style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(t.expected_duration_min)}–${escapeHtml(t.expected_duration_max)}s · v${escapeHtml(t.version)}</span>
-            <button class="btn btn-primary btn-sm" data-open-task="${escapeHtml(t.id)}">Inspect &amp; Record</button>
-          </div>
+      const [procRes, annoRes] = await Promise.all([
+        apiRequest(`/submissions/${encodeURIComponent(subId)}/processing`),
+        apiRequest(`/submissions/${encodeURIComponent(subId)}/annotations`),
+      ]);
+      const p = procRes.data;
+      const annos = annoRes.data || [];
+      $('detailSheetBody').innerHTML = `
+        <div style="margin-bottom:12px;">
+          <span class="status-pill status-${escapeHtml(p.status.toLowerCase())}">${escapeHtml(p.status)}</span>
+          <span style="font-size:0.78rem; color:var(--text-muted); margin-left:8px;">Stage: ${escapeHtml(p.current_stage)}</span>
         </div>
-      `)
-      .join('');
-  }
-
-  async function openTaskDetailModal(taskId) {
-    const task = state.tasks.find((t) => t.id === taskId);
-    if (!task) return;
-    state.selectedTask = task;
-
-    $('taskDetailTitle').textContent = task.title;
-    $('taskDetailCategory').textContent = `${task.category} · ID: ${task.id}`;
-    $('taskDetailDescription').textContent = task.description;
-    $('taskDetailInstructions').textContent = task.instructions_md;
-    $('taskDetailMeta').innerHTML = `
-      <span class="badge badge-processing">${escapeHtml(task.expected_duration_min)}–${escapeHtml(task.expected_duration_max)}s</span>
-      <span class="badge badge-approved">+${escapeHtml(task.reward_amount)} pts</span>
-      <span class="badge badge-draft">Checking quota...</span>
-    `;
-    openModal('modal-task-detail');
-
-    try {
-      const elig = await apiRequest(`/tasks/${encodeURIComponent(task.id)}/eligibility`);
-      const d = elig.data;
-      $('taskDetailMeta').innerHTML = `
-        <span class="badge badge-processing">${escapeHtml(task.expected_duration_min)}–${escapeHtml(task.expected_duration_max)}s</span>
-        <span class="badge badge-approved">+${escapeHtml(task.reward_amount)} pts</span>
-        <span class="badge ${d.eligible ? 'badge-approved' : 'badge-rejected'}">
-          ${d.eligible ? `Eligible (${d.remaining_submissions} slots left)` : escapeHtml(d.reason || 'Ineligible')}
-        </span>
+        ${
+          annos.length
+            ? annos
+                .map((a) => `
+                  <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:0.82rem;">
+                    <span>${escapeHtml(a.label)} (${a.start_time_ms}–${a.end_time_ms}ms)</span>
+                    <span class="status-pill ${a.source === 'HUMAN_VERIFIED' ? 'status-approved' : 'status-processing'}">${escapeHtml(a.source)}</span>
+                  </div>
+                `)
+                .join('')
+            : `<p class="sub-copy">No action segments generated yet.</p>`
+        }
+        ${
+          isQa
+            ? `<div class="dual-btn-row" style="margin-top:16px;">
+                <button class="btn-secondary" id="qaRejectBtn">Reject</button>
+                <button class="btn-coral" id="qaApproveBtn">Approve</button>
+              </div>`
+            : ''
+        }
       `;
-    } catch {
-      // Ignore secondary probe failure
+      if (isQa) {
+        $('qaApproveBtn').onclick = () => submitQa(subId, 'APPROVED');
+        $('qaRejectBtn').onclick = () => submitQa(subId, 'REJECTED');
+      }
+    } catch (e) {
+      $('detailSheetBody').innerHTML = `<p class="sub-copy" style="color:var(--coral);">${escapeHtml(e.message)}</p>`;
     }
   }
 
-  async function handleCreateTask(e) {
-    e.preventDefault();
+  async function submitQa(subId, decision) {
     try {
-      await apiRequest('/tasks', {
+      await apiRequest(`/reviews/submissions/${encodeURIComponent(subId)}/reviews`, {
         method: 'POST',
         body: JSON.stringify({
-          title: $('newTaskTitle').value.trim(),
-          category: $('newTaskCategory').value.trim(),
-          reward_amount: Number($('newTaskReward').value || 100),
-          expected_duration_min: Number($('newTaskMinDur').value || 5),
-          expected_duration_max: Number($('newTaskMaxDur').value || 60),
-          max_submissions: Number($('newTaskMaxSubs').value || 500),
-          description: $('newTaskDesc').value.trim(),
-          instructions_md: $('newTaskMd').value,
+          decision,
+          rejection_reason: decision === 'REJECTED' ? 'Quality criteria not met' : null,
+          feedback_notes: `Reviewed via ROBOLENS Mobile App (${decision})`,
         }),
       });
-      closeModal('modal-create-task');
-      showToast('Task published to marketplace.', 'success');
-      loadTasks();
-    } catch (err) {
-      showToast(err.message, 'error');
+      closeSheet('sheet-detail');
+      toast(`Submission ${decision}`);
+      loadInbox();
+    } catch (e) {
+      toast(e.message);
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Capture & Direct-to-S3 Ingestion Studio
-  // ---------------------------------------------------------------------------
-  async function prepareCaptureTasks() {
-    const sel = $('captureTaskSelect');
+  async function renderProfileTab() {
+    const name = state.user?.full_name || state.user?.email || 'Contributor';
+    $('meFullName').textContent = name;
+    $('meEmailRole').textContent = state.user ? `${state.user.email} · ${state.user.role}` : 'Guest';
+    $('meAvatarCircle').textContent = name[0].toUpperCase();
+
     if (!state.user) {
-      sel.innerHTML = `<option value="">Sign in first</option>`;
+      $('meUsernameTop').textContent = '@guest';
+      $('meBioText').textContent = 'Sign in to upload Reels & train robots!';
+      $('meFollowingStat').textContent = '0';
+      $('meFollowersStat').textContent = '0';
+      $('meLikesStat').textContent = '0';
+      $('meReelsGrid').innerHTML = `<div class="m-card" style="grid-column:1/-1; text-align:center;">Sign in to see your Reels.</div>`;
       return;
     }
-    if (!state.tasks.length) {
-      try {
-        const res = await apiRequest('/tasks?limit=100');
-        state.tasks = res.data || [];
-      } catch {
-        state.tasks = [];
-      }
-    }
-    sel.innerHTML = state.tasks.length
-      ? state.tasks.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)} (${escapeHtml(t.expected_duration_min)}–${escapeHtml(t.expected_duration_max)}s)</option>`).join('')
-      : `<option value="">No active tasks available</option>`;
 
-    if (state.selectedTask) sel.value = state.selectedTask.id;
-    updateUploadButtonState();
+    try {
+      const [profRes, vidsRes] = await Promise.all([
+        apiRequest(`/reels/users/${encodeURIComponent(state.user.id)}/profile`),
+        apiRequest(`/reels/users/${encodeURIComponent(state.user.id)}/videos?tab=${encodeURIComponent(state.profileTab)}`),
+      ]);
+      const p = profRes.data;
+      state.mySocialProfile = p;
+      state.profileReels = vidsRes.data || [];
+      $('meUsernameTop').textContent = `@${p.username}`;
+      $('meBioText').textContent = p.bio || 'Physical AI Creator · Every Action Teaches AI';
+      $('meFollowingStat').textContent = formatCompactCount(p.following_count);
+      $('meFollowersStat').textContent = formatCompactCount(p.followers_count);
+      $('meLikesStat').textContent = formatCompactCount(p.likes_received_count);
+
+      $('meReelsGrid').innerHTML = state.profileReels.length
+        ? state.profileReels
+            .map((r) => `
+              <div class="reel-thumb-card" data-prof-reel="${escapeHtml(r.id)}">
+                <img src="${escapeHtml(r.thumbnail_url || '/static/robolens-logo.png')}" alt="Reel">
+                <div class="reel-thumb-overlay">▶ ${formatCompactCount(r.views_count)}</div>
+              </div>
+            `)
+            .join('')
+        : `<div class="m-card" style="grid-column:1/-1; text-align:center; color:var(--text-muted);">No reels in this tab yet.</div>`;
+    } catch {
+      // Keep basic profile view on transient error
+    }
   }
 
-  function stopCameraStream() {
-    if (state.recTimer) {
-      clearInterval(state.recTimer);
-      state.recTimer = null;
+  // ---------------------------------------------------------------------------
+  // Camera Capture & Direct-to-S3 Upload
+  // ---------------------------------------------------------------------------
+  async function startCameraStudio(task) {
+    state.selectedTask = task || currentFeedTask();
+    $('camTaskLabel').textContent = state.selectedTask.title;
+    showScreen('screen-capture');
+
+    const v = $('camVideoEl');
+    const c = $('camCanvasEl');
+    try {
+      state.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      v.srcObject = state.stream;
+      v.classList.remove('hidden');
+      c.classList.add('hidden');
+    } catch {
+      v.classList.add('hidden');
+      c.classList.remove('hidden');
+      c.width = 720;
+      c.height = 1280;
+      const ctx = c.getContext('2d');
+      let tick = 0;
+      const draw = () => {
+        if (!$('screen-capture').classList.contains('active')) return;
+        tick++;
+        ctx.fillStyle = '#14161B';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#1F222A';
+        ctx.fillRect(60, 560, 600, 420);
+        const x = 160 + ((Math.sin(tick * 0.05) + 1) / 2) * 360;
+        ctx.fillStyle = '#FF4D67';
+        ctx.beginPath();
+        ctx.roundRect(x, 660, 80, 96, 16);
+        ctx.fill();
+        state.simAnimId = requestAnimationFrame(draw);
+      };
+      draw();
+      state.stream = c.captureStream(30);
     }
-    if (state.simAnimId) {
-      cancelAnimationFrame(state.simAnimId);
-      state.simAnimId = null;
-    }
+  }
+
+  function stopCamera() {
+    clearInterval(state.recTimer);
+    cancelAnimationFrame(state.simAnimId);
     if (state.recorder && state.recorder.state === 'recording') {
+      state.abortRecording = true;
       state.recorder.stop();
     }
     if (state.stream) {
       state.stream.getTracks().forEach((t) => t.stop());
       state.stream = null;
     }
+    $('camShutterBtn')?.classList.remove('recording');
   }
 
-  async function enableCameraOrSimulator() {
-    stopCameraStream();
-    const video = $('studioVideo');
-    const canvas = $('studioCanvas');
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      state.stream = stream;
-      video.srcObject = stream;
-      video.classList.remove('hidden');
-      canvas.classList.add('hidden');
-      $('hudStreamSource').textContent = 'SOURCE: LIVE WEBCAM';
-      $('captureModeBadge').textContent = 'CAMERA READY';
-      $('btnToggleRecord').disabled = false;
-    } catch {
-      video.classList.add('hidden');
-      canvas.classList.remove('hidden');
-      canvas.width = 1280;
-      canvas.height = 720;
-      const ctx = canvas.getContext('2d');
-      let tick = 0;
-
-      const draw = () => {
-        tick++;
-        ctx.fillStyle = '#14161b';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#1f222a';
-        ctx.fillRect(120, 340, 1040, 340);
-
-        const phase = (Math.sin(tick * 0.04) + 1) / 2;
-        const x = 260 + phase * 680;
-        const y = 460 - Math.sin(phase * Math.PI) * 140;
-
-        ctx.strokeStyle = '#ff4d67';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(x - 45, y - 55, 90, 110);
-
-        ctx.fillStyle = '#ff4d67';
-        ctx.beginPath();
-        ctx.roundRect(x - 35, y - 45, 70, 90, 14);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 20px monospace';
-        ctx.fillText(`ROBOLENS SIMULATOR · FRAME ${tick}`, 44, 54);
-        state.simAnimId = requestAnimationFrame(draw);
-      };
-      draw();
-
-      state.stream = canvas.captureStream(30);
-      $('hudStreamSource').textContent = 'SOURCE: CANVAS SIMULATOR';
-      $('captureModeBadge').textContent = 'SIM READY';
-      $('btnToggleRecord').disabled = false;
-      showToast('Physical camera unavailable; running 720p Canvas Simulator.', 'info');
-    }
+  async function computeSha256(blob) {
+    if (!window.crypto?.subtle) return 'a'.repeat(64);
+    const buf = await blob.arrayBuffer();
+    const digest = await window.crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
-  async function setSelectedMedia(blob, fileName, mimeType) {
-    state.mediaBlob = blob;
-    state.mediaName = fileName;
-    state.mediaMime = mimeType || 'video/webm';
-    $('hudFileSize').textContent = formatBytes(blob.size);
-    $('selectedMediaName').textContent = `${fileName} (${formatBytes(blob.size)})`;
-    $('selectedMediaHash').textContent = 'Computing SHA-256...';
-    const hash = await computeSha256Hex(blob);
-    state.mediaSha256 = hash;
-    $('selectedMediaHash').textContent = hash ? `SHA-256: ${hash}` : 'SHA-256: unavailable';
-    updateUploadButtonState();
-  }
-
-  function updateUploadButtonState() {
-    const canUpload = Boolean(
-      state.user &&
-      state.mediaBlob &&
-      $('captureTaskSelect').value &&
-      $('consentCheckbox').checked
-    );
-    $('btnSubmitUpload').disabled = !canUpload;
-  }
-
-  function toggleRecording() {
-    const btn = $('btnToggleRecord');
+  function toggleShutter() {
+    const btn = $('camShutterBtn');
     if (state.recorder && state.recorder.state === 'recording') {
+      state.abortRecording = false;
       state.recorder.stop();
       clearInterval(state.recTimer);
-      state.recTimer = null;
-      btn.textContent = '● Start Recording';
-      $('captureModeBadge').textContent = 'CAPTURED';
+      btn.classList.remove('recording');
       return;
     }
-
     if (!state.stream) return;
-    state.recordedChunks = [];
-    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
-    const recorder = new MediaRecorder(state.stream, { mimeType });
-    state.recorder = recorder;
-
-    recorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) state.recordedChunks.push(ev.data);
+    state.abortRecording = false;
+    state.chunks = [];
+    const mime = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : 'video/mp4';
+    const rec = new MediaRecorder(state.stream, { mimeType: mime });
+    state.recorder = rec;
+    rec.ondataavailable = (e) => { if (e.data?.size) state.chunks.push(e.data); };
+    rec.onstop = async () => {
+      if (state.abortRecording) {
+        state.abortRecording = false;
+        state.chunks = [];
+        return;
+      }
+      const blob = new Blob(state.chunks, { type: mime });
+      state.mediaBlob = blob;
+      state.mediaName = `capture_${Date.now()}.webm`;
+      state.mediaMime = mime;
+      state.mediaSha256 = await computeSha256(blob);
+      const pv = $('previewVideoEl');
+      if (pv) {
+        if (pv.src && pv.src.startsWith('blob:')) URL.revokeObjectURL(pv.src);
+        pv.src = URL.createObjectURL(blob);
+      }
+      $('previewDurationTxt').textContent = `Captured ${state.recSeconds}s · ${(blob.size / 1024).toFixed(0)} KB`;
+      $('previewHashTxt').textContent = `SHA-256: ${state.mediaSha256.slice(0, 20)}...`;
+      showScreen('screen-video-preview');
     };
-    recorder.onstop = async () => {
-      const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
-      const ts = new Date().toISOString().replace(/[:.]/g, '-');
-      await setSelectedMedia(blob, `robolens_${ts}.webm`, 'video/webm');
-      showToast('Recording captured and SHA-256 hashed.', 'success');
-    };
-
-    recorder.start(250);
+    rec.start(250);
     state.recSeconds = 0;
-    $('hudTimer').textContent = '00:00';
-    btn.textContent = '■ Stop Recording';
-    $('captureModeBadge').textContent = 'RECORDING';
+    $('camTimerBadge').textContent = '00:00';
+    btn.classList.add('recording');
     state.recTimer = setInterval(() => {
       state.recSeconds++;
-      const mm = String(Math.floor(state.recSeconds / 60)).padStart(2, '0');
-      const ss = String(state.recSeconds % 60).padStart(2, '0');
-      $('hudTimer').textContent = `${mm}:${ss}`;
+      $('camTimerBadge').textContent = `00:${String(state.recSeconds).padStart(2, '0')}`;
     }, 1000);
   }
 
-  async function handleLocalVideoFile(ev) {
-    const file = ev.target.files?.[0];
-    if (!file) return;
-    await setSelectedMedia(file, file.name, file.type || 'video/mp4');
-    showToast(`Loaded ${file.name}`, 'success');
-  }
-
-  async function executeIngestionPipeline() {
-    if (!state.user) {
-      openModal('modal-auth');
+  async function executeUpload() {
+    if (!$('previewConsentCheck').checked) {
+      toast('Consent agreement is required.');
       return;
     }
-    const taskId = $('captureTaskSelect').value;
-    if (!taskId || !state.mediaBlob) return;
-
-    const btn = $('btnSubmitUpload');
-    const fill = $('uploadProgressFill');
-    const stageTxt = $('uploadStageText');
-    const pctTxt = $('uploadPctText');
-    btn.disabled = true;
-
-    try {
-      stageTxt.textContent = '1/4 Creating submission & consent record...';
-      fill.style.width = '20%';
-      pctTxt.textContent = '20%';
-
-      const subRes = await apiRequest('/submissions', {
-        method: 'POST',
-        body: JSON.stringify({
-          task_id: taskId,
-          consent_agreed: true,
-          policy_version: '1.0',
-        }),
-      });
-      const subId = subRes.data.id;
-
-      stageTxt.textContent = '2/4 Requesting presigned S3 upload session...';
-      fill.style.width = '45%';
-      pctTxt.textContent = '45%';
-
-      const upRes = await apiRequest(`/submissions/${encodeURIComponent(subId)}/uploads`, {
-        method: 'POST',
-        body: JSON.stringify({
-          file_name: state.mediaName || 'capture.mp4',
-          file_size_bytes: Math.max(1, state.mediaBlob.size),
-          mime_type: (state.mediaMime || 'video/mp4').split(';')[0],
-          checksum_sha256: state.mediaSha256,
-        }),
-      });
-      const { upload_id: uploadId, upload_url: uploadUrl } = upRes.data;
-
-      stageTxt.textContent = '3/4 Uploading media to object storage...';
-      fill.style.width = '75%';
-      pctTxt.textContent = '75%';
-
-      if (!uploadUrl.includes('presigned=mock')) {
-        try {
-          await fetch(uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': (state.mediaMime || 'video/mp4').split(';')[0] },
-            body: state.mediaBlob,
-          });
-        } catch {
-          // Development S3 offline fallback
-        }
-      }
-
-      stageTxt.textContent = '4/4 Finalizing upload & dispatching AI worker...';
-      fill.style.width = '92%';
-      pctTxt.textContent = '92%';
-
-      await apiRequest(`/submissions/uploads/${encodeURIComponent(uploadId)}/complete`, {
-        method: 'POST',
-        body: JSON.stringify({
-          checksum_sha256: state.mediaSha256,
-          actual_file_size: state.mediaBlob.size,
-        }),
-      });
-
-      fill.style.width = '100%';
-      pctTxt.textContent = '100%';
-      stageTxt.textContent = 'Ingested! Worker pipeline processing...';
-      showToast('Submission uploaded and queued for CV pipeline.', 'success');
-      pollSubmissionProcessing(subId);
-    } catch (err) {
-      stageTxt.textContent = `Error: ${err.message}`;
-      showToast(err.message, 'error');
-    } finally {
-      updateUploadButtonState();
+    if (!state.user) {
+      showScreen('screen-lets-in');
+      toast('Please sign in to post your Reel.');
+      return;
     }
-  }
+    if (!state.mediaBlob) {
+      toast('Record or pick a video first.');
+      return;
+    }
 
-  function pollSubmissionProcessing(subId) {
-    if (state.pollTimer) clearInterval(state.pollTimer);
-    $('liveProcessingCard').classList.remove('hidden');
-
-    const tick = async () => {
-      try {
-        const res = await apiRequest(`/submissions/${encodeURIComponent(subId)}/processing`);
-        const p = res.data;
-        $('liveProcBadge').textContent = p.status;
-        $('liveProcBadge').className = badgeClassForStatus(p.status);
-        $('liveProcStage').textContent = `Stage: ${p.current_stage} · Annotations: ${p.annotations_count}`;
-        if (['APPROVED', 'IN_REVIEW', 'REJECTED', 'FAILED'].includes(p.status)) {
-          clearInterval(state.pollTimer);
-          state.pollTimer = null;
-        }
-      } catch {
-        clearInterval(state.pollTimer);
-        state.pollTimer = null;
-      }
+    $('upTitle').textContent = 'Posting Reel & Capturing Motion';
+    $('upDoneBtn').textContent = 'Watch on Feed';
+    openSheet('sheet-upload');
+    $('upDoneBtn').classList.add('hidden');
+    const setProg = (pct, txt) => {
+      $('upBarFill').style.width = `${pct}%`;
+      $('upPctTxt').textContent = `${pct}%`;
+      $('upStageText').textContent = txt;
     };
-    tick();
-    state.pollTimer = setInterval(tick, 2500);
-  }
-
-  // ---------------------------------------------------------------------------
-  // My Submissions & Provenance Inspector
-  // ---------------------------------------------------------------------------
-  async function loadSubmissions() {
-    const tbody = $('submissionsTableBody');
-    if (!state.user) {
-      tbody.innerHTML = `<tr><td colspan="5">Sign in to view your submitted episodes.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = `<tr><td colspan="5">Loading submissions...</td></tr>`;
-    try {
-      const res = await apiRequest('/submissions?limit=100');
-      state.submissions = res.data?.items || [];
-      $('badge-subs-count').textContent = String(res.data?.total ?? state.submissions.length);
-      renderSubmissionsTable();
-    } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--rose);">${escapeHtml(err.message)}</td></tr>`;
-    }
-  }
-
-  function renderSubmissionsTable() {
-    const tbody = $('submissionsTableBody');
-    const items = state.submissions.filter(
-      (s) => state.selectedSubFilter === 'ALL' || s.status === state.selectedSubFilter
-    );
-
-    if (!items.length) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">No submissions matching filter "${escapeHtml(state.selectedSubFilter)}".</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = items
-      .map((s) => `
-        <tr>
-          <td data-label="Episode" class="mono">${escapeHtml(s.episode_id.slice(0, 12))}...</td>
-          <td data-label="Task" class="mono">${escapeHtml(s.task_id)}</td>
-          <td data-label="Status"><span class="${badgeClassForStatus(s.status)}">${escapeHtml(s.status)}</span></td>
-          <td data-label="Created" style="color:var(--text-secondary);">${escapeHtml(formatDate(s.created_at))}</td>
-          <td data-label="Action">
-            <button class="btn btn-sm" data-inspect-sub="${escapeHtml(s.id)}">Inspect Provenance</button>
-          </td>
-        </tr>
-      `)
-      .join('');
-  }
-
-  function renderTimelineBar(containerEl, annotations) {
-    if (!annotations.length) {
-      containerEl.innerHTML = `<div style="margin:auto; font-size:0.72rem; color:var(--text-muted);">No action segments recorded yet</div>`;
-      return;
-    }
-    const maxEnd = Math.max(...annotations.map((a) => a.end_time_ms), 1);
-    const colors = ['#ff4d67', '#ff758c', '#a855f7', '#10b981', '#f59e0b'];
-    containerEl.innerHTML = annotations
-      .map((a, idx) => {
-        const widthPct = Math.max(8, ((a.end_time_ms - a.start_time_ms) / maxEnd) * 100);
-        const bg = a.source === 'HUMAN_VERIFIED' ? '#059669' : colors[idx % colors.length];
-        return `<div class="timeline-seg" style="width:${widthPct.toFixed(1)}%; background:${bg};" title="${escapeHtml(a.label)} (${a.start_time_ms}-${a.end_time_ms}ms · ${a.source})">${escapeHtml(a.label)}</div>`;
-      })
-      .join('');
-  }
-
-  async function openSubmissionDetail(subId) {
-    state.activeSubmissionId = subId;
-    $('subDetailId').textContent = `Submission ID: ${subId}`;
-    openModal('modal-submission-detail');
 
     try {
-      const [procRes, annoRes, revRes] = await Promise.all([
-        apiRequest(`/submissions/${encodeURIComponent(subId)}/processing`),
-        apiRequest(`/submissions/${encodeURIComponent(subId)}/annotations`),
-        apiRequest(`/submissions/${encodeURIComponent(subId)}/reviews`),
-      ]);
-      const proc = procRes.data;
-      const annos = annoRes.data || [];
-      const revs = revRes.data || [];
+      setProg(25, 'Uploading video stream to ROBOLENS...');
+      const form = new FormData();
+      form.append('file', state.mediaBlob, state.mediaName || 'reel.webm');
+      form.append('caption', ($('reelCaptionInput')?.value || '').trim() || 'Real-world action reel');
+      form.append('hashtags', ($('reelTagsInput')?.value || '').trim() || '#robotics #motion');
+      form.append('motion_category', $('reelMotionCategory')?.value || 'tabletop_manipulation');
+      form.append('capture_motion_for_robots', $('reelCaptureMotionCheck')?.checked ? 'true' : 'false');
 
-      const stages = ['RECEIVE_VERIFY', 'AI_ANALYSIS', 'HUMAN_REVIEW', 'BUILD_DATASET'];
-      const activeIdx = Math.max(0, stages.indexOf(proc.current_stage));
-      $('subDetailStepper').innerHTML = stages
-        .map((st, idx) => {
-          const cls = idx < activeIdx || proc.status === 'APPROVED' ? 'done' : idx === activeIdx ? 'active' : '';
-          return `<div class="pipe-step ${cls}"><div class="mono" style="font-weight:700;">${escapeHtml(st)}</div></div>`;
-        })
-        .join('');
-
-      renderTimelineBar($('subDetailTimeline'), annos);
-
-      $('subDetailAnnotations').innerHTML = annos.length
-        ? annos
-            .map((a) => `
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; padding:8px 0; border-bottom:1px solid var(--border-subtle); font-size:0.8rem;">
-                <div>
-                  <strong>${escapeHtml(a.label)}</strong>
-                  <span class="mono" style="color:var(--text-muted); margin-left:8px;">${a.start_time_ms}–${a.end_time_ms}ms</span>
-                </div>
-                <div style="display:flex; gap:6px; align-items:center;">
-                  <span class="mono" style="font-size:0.72rem;">${a.confidence != null ? `${Math.round(a.confidence * 100)}%` : '100%'}</span>
-                  <span class="badge ${a.source === 'HUMAN_VERIFIED' ? 'badge-human' : 'badge-ai'}">${escapeHtml(a.source)}</span>
-                </div>
-              </div>
-            `)
-            .join('')
-        : `<div style="color:var(--text-muted); font-size:0.8rem;">No annotations generated yet.</div>`;
-
-      $('subDetailReviews').innerHTML = revs.length
-        ? `<strong>Review History:</strong> ${revs.map((r) => `${escapeHtml(r.decision)} (${escapeHtml(r.feedback_notes || r.rejection_reason || 'No notes')})`).join(' · ')}`
-        : `Status: <strong>${escapeHtml(proc.status)}</strong>${proc.rejection_reason ? ` · Reason: ${escapeHtml(proc.rejection_reason)}` : ''}`;
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // QA Review Workbench (REVIEWER / ADMIN)
-  // ---------------------------------------------------------------------------
-  async function loadReviewQueue() {
-    const tbody = $('reviewQueueBody');
-    if (!state.user || !['REVIEWER', 'ADMIN'].includes(state.user.role)) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--amber);">QA Review Queue requires REVIEWER or ADMIN role. Click Sign In to switch persona.</td></tr>`;
-      return;
-    }
-
-    try {
-      const res = await apiRequest('/reviews/queue');
-      state.reviewQueue = res.data || [];
-      $('badge-review-count').textContent = String(state.reviewQueue.length);
-
-      if (!state.reviewQueue.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted);">Review queue is empty.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = state.reviewQueue
-        .map((item) => `
-          <tr>
-            <td data-label="Task">${escapeHtml(item.task_title)}</td>
-            <td data-label="Episode" class="mono">${escapeHtml(item.episode_id.slice(0, 10))}...</td>
-            <td data-label="Status"><span class="${badgeClassForStatus(item.status)}">${escapeHtml(item.status)}</span></td>
-            <td data-label="Annotations" class="mono">${escapeHtml(item.annotation_count)}</td>
-            <td data-label="Action"><button class="btn btn-sm btn-primary" data-review-sub="${escapeHtml(item.submission_id)}">Inspect</button></td>
-          </tr>
-        `)
-        .join('');
-    } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--rose);">${escapeHtml(err.message)}</td></tr>`;
-    }
-  }
-
-  async function inspectReviewSubmission(subId) {
-    state.selectedReviewSubId = subId;
-    $('reviewSelectedLabel').textContent = `Submission: ${subId}`;
-    $('reviewInspectorEmpty').classList.add('hidden');
-    $('reviewInspectorBody').classList.remove('hidden');
-
-    try {
-      const res = await apiRequest(`/reviews/submissions/${encodeURIComponent(subId)}/annotations`);
-      const annos = res.data || [];
-      renderTimelineBar($('reviewTimelineBar'), annos);
-      $('reviewAnnotationsList').innerHTML = annos.length
-        ? annos
-            .map((a) => `
-              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:6px 0; border-bottom:1px solid var(--border-subtle); font-size:0.78rem;">
-                <span><strong>${escapeHtml(a.label)}</strong> <span class="mono" style="color:var(--text-muted);">(${a.start_time_ms}–${a.end_time_ms}ms)</span></span>
-                <span class="badge ${a.source === 'HUMAN_VERIFIED' ? 'badge-human' : 'badge-ai'}">${escapeHtml(a.source)}</span>
-              </div>
-            `)
-            .join('')
-        : `<div style="color:var(--text-muted); font-size:0.78rem;">No annotations yet.</div>`;
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
-
-  async function addHumanVerifiedAnnotation() {
-    if (!state.selectedReviewSubId) return;
-    const label = $('annoLabelInput').value.trim();
-    const startMs = Number($('annoStartInput').value);
-    const endMs = Number($('annoEndInput').value);
-    if (!label || Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
-      showToast('Enter a valid label and start_ms < end_ms.', 'error');
-      return;
-    }
-
-    try {
-      await apiRequest(`/reviews/submissions/${encodeURIComponent(state.selectedReviewSubId)}/annotations`, {
+      setProg(65, 'Extracting body/hand movement trajectory for robot training...');
+      const resp = await fetch(`${API_BASE}/reels/upload`, {
         method: 'POST',
-        body: JSON.stringify({ label, start_time_ms: startMs, end_time_ms: endMs }),
+        headers: { Authorization: `Bearer ${getToken()}` },
+        body: form,
       });
-      $('annoLabelInput').value = '';
-      showToast('HUMAN_VERIFIED annotation added.', 'success');
-      inspectReviewSubmission(state.selectedReviewSubId);
-      loadReviewQueue();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(json.error?.message || json.detail || 'Upload failed');
 
-  async function submitReviewDecision(decision) {
-    if (!state.selectedReviewSubId) return;
-    const notes = $('reviewNotesInput').value.trim();
-    try {
-      await apiRequest(`/reviews/submissions/${encodeURIComponent(state.selectedReviewSubId)}/reviews`, {
-        method: 'POST',
-        body: JSON.stringify({
-          decision,
-          rejection_reason: decision === 'REJECTED' ? (notes || 'Quality standards not met') : null,
-          feedback_notes: notes || `Reviewed via QA Workbench (${decision})`,
-        }),
-      });
-      showToast(`Submission ${decision}.`, 'success');
-      $('reviewNotesInput').value = '';
-      $('reviewInspectorBody').classList.add('hidden');
-      $('reviewInspectorEmpty').classList.remove('hidden');
-      state.selectedReviewSubId = null;
-      loadReviewQueue();
-    } catch (err) {
-      showToast(err.message, 'error');
+      const newReel = json.data;
+      state.reels.unshift(newReel);
+      state.reelIdx = 0;
+
+      $('upTitle').textContent = 'Reel Live & Motion Captured!';
+      setProg(
+        100,
+        newReel.motion_status === 'EXTRACTED'
+          ? `Extracted ${newReel.motion_frames_count} trajectory frames (${newReel.robot_readiness_score}% Robot Ready)!`
+          : 'Reel published to feed!'
+      );
+      $('upDoneBtn').classList.remove('hidden');
+    } catch (e) {
+      $('upTitle').textContent = 'Upload Failed';
+      $('upDoneBtn').textContent = 'Close & Retry';
+      setProg(0, e.message);
+      $('upDoneBtn').classList.remove('hidden');
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Datasets & LeRobot / RLDS Exports
-  // ---------------------------------------------------------------------------
-  async function loadDatasets() {
-    const grid = $('datasetsGrid');
-    if (!state.user || !['ENTERPRISE', 'ADMIN'].includes(state.user.role)) {
-      grid.innerHTML = `<div class="panel" style="grid-column:1/-1; color:var(--amber);">Datasets &amp; Exports require ENTERPRISE or ADMIN role. Click Sign In to switch to Enterprise Lab or Admin.</div>`;
-      return;
-    }
-
-    try {
-      const res = await apiRequest('/datasets');
-      state.datasets = res.data || [];
-      if (!state.datasets.length) {
-        grid.innerHTML = `<div class="panel" style="grid-column:1/-1;">No datasets available.</div>`;
-        return;
-      }
-
-      grid.innerHTML = state.datasets
-        .map((ds) => `
-          <div class="panel">
-            <div class="panel-header">
-              <div>
-                <div class="panel-title">${escapeHtml(ds.name)}</div>
-                <div class="panel-sub mono">${escapeHtml(ds.slug)} · ${escapeHtml(ds.license)}</div>
-              </div>
-              <span class="badge badge-approved">PUBLISHED</span>
-            </div>
-            <div style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:14px; line-height:1.45;">${escapeHtml(ds.description)}</div>
-            <div class="toolbar-group">
-              <select class="select" style="flex:1 1 150px;" id="fmt-${escapeHtml(ds.id)}">
-                <option value="LEROBOT">LEROBOT</option>
-                <option value="RLDS">RLDS</option>
-                <option value="JSON_MANIFEST">JSON_MANIFEST</option>
-              </select>
-              <button class="btn btn-primary btn-sm" data-export-ds="${escapeHtml(ds.id)}">Build &amp; Export Archive</button>
-            </div>
-          </div>
-        `)
-        .join('');
-    } catch (err) {
-      grid.innerHTML = `<div class="panel" style="grid-column:1/-1; color:var(--rose);">${escapeHtml(err.message)}</div>`;
-    }
-  }
-
-  function renderExportReceipt(exp) {
-    state.lastExportId = exp.export_id;
-    $('exportReceiptPanel').classList.remove('hidden');
-    $('exportReceiptMeta').textContent = `Format: ${exp.format} · Version: ${exp.version_tag}`;
-    $('exportReceiptStatus').textContent = exp.status;
-    $('exportReceiptId').textContent = exp.export_id;
-    $('exportReceiptHash').textContent = exp.checksum_sha256 ? `${exp.checksum_sha256.slice(0, 20)}...` : '—';
-    $('exportReceiptSize').textContent = `${formatBytes(exp.file_size_bytes || 0)} · ${exp.total_episodes ?? 0} episodes`;
-    $('exportDownloadLink').href = exp.download_url || '#';
-  }
-
-  async function triggerDatasetExport(datasetId) {
-    const fmt = $(`fmt-${datasetId}`)?.value || 'LEROBOT';
-    try {
-      const res = await apiRequest(`/datasets/${encodeURIComponent(datasetId)}/exports`, {
-        method: 'POST',
-        body: JSON.stringify({ format: fmt }),
-      });
-      renderExportReceipt(res.data);
-      showToast(`Export ${fmt} built & persisted.`, 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
-
-  async function verifyPersistedExport() {
-    if (!state.lastExportId) return;
-    try {
-      const res = await apiRequest(`/datasets/exports/${encodeURIComponent(state.lastExportId)}`);
-      renderExportReceipt(res.data);
-      showToast('Verified persisted DatasetExport record.', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Operations, Audit Logs & Prometheus Metrics
-  // ---------------------------------------------------------------------------
-  async function loadOpsAndAudit() {
-    loadMetricsSnapshot();
-    const tbody = $('auditTableBody');
-    if (!state.user || state.user.role !== 'ADMIN') {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--amber);">Audit log viewer requires ADMIN role.</td></tr>`;
-      return;
-    }
-
-    const actionFilter = ($('auditActionFilter').value || '').trim();
-    const qs = actionFilter ? `?action=${encodeURIComponent(actionFilter)}&limit=50` : '?limit=50';
-    try {
-      const res = await apiRequest(`/audit-logs${qs}`);
-      const logs = res.data || [];
-      tbody.innerHTML = logs.length
-        ? logs
-            .map((l) => `
-              <tr>
-                <td data-label="Timestamp" class="mono" style="font-size:0.74rem; color:var(--text-secondary);">${escapeHtml(formatDate(l.created_at))}</td>
-                <td data-label="Action"><span class="badge badge-processing">${escapeHtml(l.action)}</span></td>
-                <td data-label="Resource" class="mono" style="font-size:0.74rem;">${escapeHtml(l.resource_type)}:${escapeHtml((l.resource_id || '—').slice(0, 8))}</td>
-                <td data-label="IP" class="mono" style="font-size:0.74rem;">${escapeHtml(l.ip_address || '—')}</td>
-                <td data-label="Details" class="mono" style="font-size:0.72rem; color:var(--text-muted); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(l.details_json || '—')}</td>
-              </tr>
-            `)
-            .join('')
-        : `<tr><td colspan="5" style="color:var(--text-muted);">No audit entries found.</td></tr>`;
-    } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--rose);">${escapeHtml(err.message)}</td></tr>`;
-    }
-  }
-
-  async function loadMetricsSnapshot() {
-    try {
-      const res = await fetch('/metrics');
-      $('metricsPreviewBox').textContent = await res.text();
-    } catch {
-      $('metricsPreviewBox').textContent = 'Could not load /metrics.';
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Event Wiring & Initialization
+  // Event Binding & Boot
   // ---------------------------------------------------------------------------
   function bindEvents() {
-    $('mobileMenuBtn')?.addEventListener('click', openDrawer);
-    $('mobileDrawerCloseBtn')?.addEventListener('click', closeDrawer);
-    $('sidebarBackdrop')?.addEventListener('click', closeDrawer);
-
-    document.querySelectorAll('[data-view]').forEach((el) => {
-      el.addEventListener('click', () => switchView(el.dataset.view));
-    });
-    document.querySelectorAll('[data-jump]').forEach((el) => {
-      el.addEventListener('click', () => switchView(el.dataset.jump));
-    });
-    document.querySelectorAll('[data-close-modal]').forEach((el) => {
-      el.addEventListener('click', () => closeModal(el.dataset.closeModal));
+    document.querySelectorAll('[data-go]').forEach((el) => {
+      el.addEventListener('click', () => showScreen(el.dataset.go));
     });
 
-    // Onboarding & Interests
-    $('openOnboardingBtn')?.addEventListener('click', () => openOnboardingModal(false));
-    $('heroOnboardingBtn')?.addEventListener('click', () => openOnboardingModal(false));
-    $('openInterestsBtn')?.addEventListener('click', () => openOnboardingModal(true));
-
-    $('onbSkipBtn')?.addEventListener('click', () => {
-      $('onboardingSlidesWrap').classList.add('hidden');
-      $('onboardingInterestsWrap').classList.remove('hidden');
-      renderInterestChips();
+    document.querySelectorAll('[data-close-sheet]').forEach((el) => {
+      el.addEventListener('click', () => closeSheet(el.dataset.closeSheet));
     });
-    $('onbNextBtn')?.addEventListener('click', () => {
-      if (state.onbSlideIdx < ONBOARDING_SLIDES.length - 1) {
-        state.onbSlideIdx++;
+
+    document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = $(btn.dataset.togglePw);
+        if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    // Onboarding
+    $('onbSkipBtn').addEventListener('click', () => {
+      localStorage.setItem(KEYS.onbDone, '1');
+      showScreen('screen-lets-in');
+    });
+    $('onbNextBtn').addEventListener('click', () => {
+      if (state.onbIndex < ONBOARDING_SLIDES.length - 1) {
+        state.onbIndex++;
         renderOnboardingSlide();
       } else {
-        $('onboardingSlidesWrap').classList.add('hidden');
-        $('onboardingInterestsWrap').classList.remove('hidden');
-        renderInterestChips();
+        localStorage.setItem(KEYS.onbDone, '1');
+        showScreen('screen-lets-in');
       }
     });
-    $('interestChipsGrid')?.addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-interest-key]');
-      if (!btn) return;
-      const k = btn.dataset.interestKey;
+
+    // Quick Persona Login
+    document.querySelectorAll('[data-quick-persona]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const creds = DEMO_USERS[btn.dataset.quickPersona];
+        if (!creds) return;
+        try {
+          await loginWithCredentials(creds.email, creds.password, 'app-main');
+          toast(`Signed in as ${state.user?.role}`);
+        } catch (e) {
+          toast(e.message);
+        }
+      });
+    });
+
+    // Signup & Login
+    $('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('signupEmail').value.trim();
+      const password = $('signupPassword').value;
+      try {
+        await apiRequest('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        }, false);
+        state.standaloneEdit = false;
+        await loginWithCredentials(email, password, 'screen-interests');
+        renderInterests();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await loginWithCredentials($('loginEmail').value.trim(), $('loginPassword').value, 'app-main');
+        toast(`Welcome back, ${state.user?.full_name || state.user?.email}`);
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+
+    // Interests
+    $('interestGrid').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-int-key]');
+      if (!pill) return;
+      const k = pill.dataset.intKey;
       if (state.interests.has(k)) state.interests.delete(k);
       else state.interests.add(k);
-      renderInterestChips();
+      renderInterests();
     });
-    $('interestSkipBtn')?.addEventListener('click', () => closeModal('modal-onboarding'));
-    $('interestContinueBtn')?.addEventListener('click', () => {
-      localStorage.setItem(STORAGE_KEYS.interests, JSON.stringify([...state.interests]));
-      closeModal('modal-onboarding');
-      showToast('Robotics interests saved.', 'success');
-      if (!state.user) openModal('modal-auth');
+    $('interestBackBtn').addEventListener('click', () => {
+      if (state.standaloneEdit) { showScreen('app-main'); switchTab('profile'); }
+      else showScreen('screen-signup');
+    });
+    $('interestSkipBtn').addEventListener('click', () => {
+      if (state.standaloneEdit) { showScreen('app-main'); switchTab('profile'); }
+      else showScreen('screen-about-you');
+    });
+    $('interestContinueBtn').addEventListener('click', () => {
+      localStorage.setItem(KEYS.interests, JSON.stringify([...state.interests]));
+      if (state.standaloneEdit) { showScreen('app-main'); switchTab('profile'); toast('Interests updated'); }
+      else showScreen('screen-about-you');
     });
 
-    // Auth & Profile
-    const openAuthOrProfile = () => {
-      setAuthMode(state.user ? 'profile' : 'login');
-      openModal('modal-auth');
+    // About Yourself Circles
+    document.querySelectorAll('[data-role-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.roleChoice = btn.dataset.roleChoice;
+        document.querySelectorAll('[data-role-choice]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+    $('aboutContinueBtn').addEventListener('click', () => {
+      localStorage.setItem(KEYS.roleIntent, state.roleChoice);
+      showScreen('screen-birthday');
+    });
+
+    // Birthday
+    $('birthdayContinueBtn').addEventListener('click', () => {
+      if (new Date().getFullYear() - state.bYear < 18) {
+        toast('Contributors must be 18+ for data consent.');
+        return;
+      }
+      localStorage.setItem(KEYS.birthday, $('birthdayPreviewInput').value);
+      prefillProfileForm();
+      showScreen('screen-fill-profile');
+    });
+
+    // Fill Profile
+    $('avatarFileInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      $('fillAvatarCircle').innerHTML = `<img src="${url}" style="width:100%; height:100%; object-fit:cover;">`;
+    });
+    $('profileBackBtn').addEventListener('click', () => {
+      if (state.standaloneEdit) { showScreen('app-main'); switchTab('profile'); }
+      else showScreen('screen-birthday');
+    });
+    $('profileSkipBtn').addEventListener('click', () => {
+      if (state.standaloneEdit) { showScreen('app-main'); switchTab('profile'); }
+      else showScreen('screen-create-pin');
+    });
+    $('profileSaveBtn').addEventListener('click', async () => {
+      const name = $('profFullName').value.trim();
+      const nick = $('profNickname').value.trim();
+      localStorage.setItem(KEYS.nickname, nick);
+      localStorage.setItem(KEYS.phone, $('profPhone').value.trim());
+      localStorage.setItem(KEYS.country, $('profCountry').value.trim());
+      if (state.user) {
+        try {
+          if (name) {
+            const res = await apiRequest('/auth/users/me', {
+              method: 'PATCH',
+              body: JSON.stringify({ full_name: name }),
+            });
+            state.user = res.data;
+          }
+          const uname = nick.replace(/[^a-zA-Z0-9_.]/g, '_');
+          if (uname.length >= 3) {
+            await apiRequest('/reels/me/profile', {
+              method: 'PUT',
+              body: JSON.stringify({ full_name: name || undefined, username: uname }),
+            });
+          }
+        } catch {
+          // Ignore offline
+        }
+      }
+      if (state.standaloneEdit) {
+        showScreen('app-main');
+        switchTab('profile');
+        toast('Profile saved');
+      } else {
+        state.pin = '';
+        renderCodeBoxes('pinBoxesRow', '', true);
+        showScreen('screen-create-pin');
+      }
+    });
+
+    // PIN & Fingerprint
+    $('pinBackBtn').addEventListener('click', () => {
+      if (state.standaloneEdit) { showScreen('app-main'); switchTab('profile'); }
+      else showScreen('screen-fill-profile');
+    });
+    $('pinContinueBtn').addEventListener('click', () => {
+      if (state.pin.length < 4) { toast('Enter a 4-digit PIN.'); return; }
+      localStorage.setItem(KEYS.pin, state.pin);
+      if (state.standaloneEdit) {
+        showScreen('app-main');
+        switchTab('profile');
+        toast('Security PIN updated');
+      } else {
+        showScreen('screen-fingerprint');
+      }
+    });
+
+    $('fingerprintTapBtn').addEventListener('click', () => toast('Fingerprint biometric ready!'));
+    const finishSetup = () => {
+      showCongrats('Your account is ready to use. Redirecting to Home feed...', () => {
+        showScreen('app-main');
+        switchTab('home');
+      });
     };
-    $('sidebarUserCard')?.addEventListener('click', openAuthOrProfile);
-    $('sidebarAuthBtn').addEventListener('click', () => { setAuthMode('login'); openModal('modal-auth'); });
-    $('topbarAuthBtn').addEventListener('click', openAuthOrProfile);
-    $('heroSignInBtn').addEventListener('click', () => { setAuthMode('login'); openModal('modal-auth'); });
-    $('heroRegisterBtn').addEventListener('click', () => { setAuthMode('register'); openModal('modal-auth'); });
-    $('mobileAuthTrigger').addEventListener('click', openAuthOrProfile);
-    $('sidebarLogoutBtn').addEventListener('click', handleLogout);
-    $('modalLogoutBtn')?.addEventListener('click', handleLogout);
+    $('fpSkipBtn').addEventListener('click', finishSetup);
+    $('fpContinueBtn').addEventListener('click', finishSetup);
 
-    $('tabLoginBtn').addEventListener('click', () => setAuthMode('login'));
-    $('tabRegisterBtn').addEventListener('click', () => setAuthMode('register'));
-    $('tabProfileBtn')?.addEventListener('click', () => setAuthMode('profile'));
-    $('authForm').addEventListener('submit', handleAuthSubmit);
-    $('profileForm')?.addEventListener('submit', handleProfileSave);
-
-    document.querySelectorAll('[data-demo-role]').forEach((btn) => {
+    // Forgot Password Flow
+    $('openForgotBtn').addEventListener('click', () => {
+      const email = $('loginEmail').value.trim();
+      $('forgotEmailInput').value = email;
+      $('forgotEmailCardReadout').textContent = email || 'contributor@robolens.ai';
+      showScreen('screen-forgot-method');
+    });
+    $('forgotEmailInput').addEventListener('input', () => {
+      $('forgotEmailCardReadout').textContent = $('forgotEmailInput').value.trim() || 'contributor@robolens.ai';
+    });
+    document.querySelectorAll('[data-recovery-channel]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const creds = DEMO_CREDENTIALS[btn.dataset.demoRole];
-        if (!creds) return;
-        setAuthMode('login');
-        $('authEmail').value = creds.email;
-        $('authPassword').value = creds.password;
+        state.recoveryChannel = btn.dataset.recoveryChannel;
+        document.querySelectorAll('[data-recovery-channel]').forEach((b) => b.classList.toggle('active', b === btn));
       });
     });
-
-    // Feed Action Rail & Bottom Sheets
-    document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.feedTab = btn.dataset.feedTab;
-        document.querySelectorAll('[data-feed-tab]').forEach((b) => b.classList.toggle('active', b === btn));
-        updateFeedCardFromState();
-      });
-    });
-    $('railLikeBtn')?.addEventListener('click', () => {
-      state.feedLiked = !state.feedLiked;
-      state.feedLikes += state.feedLiked ? 1 : -1;
-      $('railLikeBtn').classList.toggle('liked', state.feedLiked);
-      $('railLikeCount').textContent = String(state.feedLikes);
-    });
-    $('railAnnoBtn')?.addEventListener('click', openFeedAnnotationsSheet);
-    $('railExportBtn')?.addEventListener('click', () => openModal('modal-sheet-export'));
-    $('railFlagBtn')?.addEventListener('click', () => openModal('modal-sheet-flag'));
-    document.querySelectorAll('[data-quick-jump-export]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        closeModal('modal-sheet-export');
-        switchView('datasets');
-      });
-    });
-    $('btnCopyApiUrl')?.addEventListener('click', async () => {
+    $('forgotContinueBtn').addEventListener('click', async () => {
+      const email = $('forgotEmailInput').value.trim();
+      if (!email.includes('@')) { toast('Enter a valid account email.'); return; }
+      state.recoveryEmail = email;
       try {
-        await navigator.clipboard.writeText(`${window.location.origin}/api/v1`);
-        showToast('API base URL copied.', 'success');
+        const res = await apiRequest('/auth/forgot-password', {
+          method: 'POST',
+          body: JSON.stringify({ email, channel: state.recoveryChannel }),
+        }, false);
+        state.otp = '';
+        renderCodeBoxes('otpBoxesRow', '', false);
+        $('otpSentLabel').textContent = `Code has been sent to ${email}`;
+        if (res.data?.dev_otp) {
+          $('otpDevBadge').classList.remove('hidden');
+          $('otpDevCodeText').textContent = `DEV OTP: ${res.data.dev_otp}`;
+        }
+        startOtpCountdown();
+        showScreen('screen-forgot-otp');
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+    $('otpResendBtn').addEventListener('click', async () => {
+      if (state.otpSeconds > 0) return;
+      $('forgotContinueBtn').click();
+    });
+    $('otpVerifyBtn').addEventListener('click', async () => {
+      if (state.otp.length < 4) { toast('Enter 4-digit OTP code.'); return; }
+      try {
+        const res = await apiRequest('/auth/verify-otp', {
+          method: 'POST',
+          body: JSON.stringify({ email: state.recoveryEmail, otp: state.otp }),
+        }, false);
+        state.resetToken = res.data.reset_token;
+        showScreen('screen-new-password');
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+    $('resetPassContinueBtn').addEventListener('click', async () => {
+      const p1 = $('newPassInput').value;
+      const p2 = $('confirmPassInput').value;
+      if (p1 !== p2) { toast('Passwords do not match.'); return; }
+      try {
+        await apiRequest('/auth/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: state.recoveryEmail,
+            reset_token: state.resetToken,
+            new_password: p1,
+          }),
+        }, false);
+        showCongrats('Your password has been updated securely.', () => {
+          $('loginEmail').value = state.recoveryEmail;
+          $('loginPassword').value = p1;
+          showScreen('screen-login');
+        });
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+
+    // Main Bottom Navigation & TikTok Reels Feed
+    document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    $('fabCaptureBtn').addEventListener('click', () => startCameraStudio(currentFeedTask()));
+    $('feedSearchBtn').addEventListener('click', () => switchTab('discover'));
+    $('feedMuteBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.muted = !state.muted;
+      const v = $('feedVideoEl');
+      if (v) v.muted = state.muted;
+      $('feedMuteBtn').textContent = state.muted ? '🔇' : '🔊';
+    });
+    $('feedNextBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.reelIdx++;
+      state.feedIdx++;
+      updateFeedOverlay();
+    });
+    document.querySelectorAll('.feed-top-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.feed-top-tab').forEach((b) => b.classList.toggle('active', b === btn));
+        state.feedFilter = btn.dataset.feedFilter || 'for_you';
+        state.reelIdx = 0;
+        loadReelsFeed();
+      });
+    });
+
+    const triggerLikeReel = async (showHeart = false) => {
+      const reel = currentReel();
+      if (!reel) return;
+      if (showHeart) {
+        const hb = $('feedHeartBurst');
+        hb.classList.add('pop');
+        clearTimeout(hb._t);
+        hb._t = setTimeout(() => hb.classList.remove('pop'), 650);
+      }
+      if (!state.user) {
+        showScreen('screen-lets-in');
+        toast('Sign in to like Reels.');
+        return;
+      }
+      try {
+        const res = await apiRequest(`/reels/${encodeURIComponent(reel.id)}/like`, { method: 'POST' });
+        reel.is_liked = res.data.is_liked;
+        reel.likes_count = res.data.likes_count;
+        updateFeedOverlay();
+      } catch (e) {
+        toast(e.message);
+      }
+    };
+
+    // Single tap play/pause + Double tap heart + Touch swipe up/down
+    let touchStartY = 0;
+    let lastTapTs = 0;
+    $('feedTouchArea').addEventListener('touchstart', (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
+    $('feedTouchArea').addEventListener('touchend', (e) => {
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      if (Math.abs(dy) > 45) {
+        state.reelIdx = Math.max(0, state.reelIdx + (dy > 0 ? 1 : -1));
+        state.feedIdx = state.reelIdx;
+        updateFeedOverlay();
+      }
+    });
+    $('feedVideoEl').addEventListener('click', () => {
+      const now = Date.now();
+      if (now - lastTapTs < 280) {
+        triggerLikeReel(true);
+        lastTapTs = 0;
+        return;
+      }
+      lastTapTs = now;
+      const v = $('feedVideoEl');
+      if (v.paused) {
+        v.play().catch(() => {});
+        $('feedPlayBadge').classList.add('hidden');
+      } else {
+        v.pause();
+        $('feedPlayBadge').classList.remove('hidden');
+      }
+    });
+
+    $('feedCreatorBtn').addEventListener('click', () => {
+      const reel = currentReel();
+      if (reel?.creator?.user_id) openCreatorProfileSheet(reel.creator.user_id);
+    });
+    $('feedFollowBtn').addEventListener('click', async () => {
+      const reel = currentReel();
+      if (!reel?.creator?.user_id) return;
+      if (!state.user) { showScreen('screen-lets-in'); toast('Sign in to follow creators.'); return; }
+      try {
+        const res = await apiRequest(`/reels/users/${encodeURIComponent(reel.creator.user_id)}/follow`, { method: 'POST' });
+        reel.creator.is_following = res.data.is_following;
+        state.reels.forEach((r) => {
+          if (r.creator?.user_id === reel.creator.user_id) r.creator.is_following = res.data.is_following;
+        });
+        updateFeedOverlay();
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+    $('feedMotionChip').addEventListener('click', () => openMotionInspector(currentReel()));
+    $('railMotionBtn').addEventListener('click', () => openMotionInspector(currentReel()));
+
+    // Rail Actions
+    $('railLikeBtn').addEventListener('click', () => triggerLikeReel(false));
+    $('railSaveBtn').addEventListener('click', async () => {
+      const reel = currentReel();
+      if (!reel) return;
+      if (!state.user) { showScreen('screen-lets-in'); toast('Sign in to save Reels.'); return; }
+      try {
+        const res = await apiRequest(`/reels/${encodeURIComponent(reel.id)}/save`, { method: 'POST' });
+        reel.is_saved = res.data.is_saved;
+        reel.saves_count = res.data.saves_count;
+        updateFeedOverlay();
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+    $('railCommentBtn').addEventListener('click', openCommentsSheet);
+    $('commentSendBtn').addEventListener('click', async () => {
+      const reel = currentReel();
+      const txt = $('commentInput').value.trim();
+      if (!txt || !reel) return;
+      if (!state.user) { closeSheet('sheet-comments'); showScreen('screen-lets-in'); toast('Sign in to comment.'); return; }
+      try {
+        await apiRequest(`/reels/${encodeURIComponent(reel.id)}/comments`, {
+          method: 'POST',
+          body: JSON.stringify({ body: txt }),
+        });
+        reel.comments_count = (reel.comments_count || 0) + 1;
+        $('commentInput').value = '';
+        await openCommentsSheet();
+        updateFeedOverlay();
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+    $('railSendBtn').addEventListener('click', () => openSheet('sheet-sendto'));
+    document.querySelectorAll('[data-send-action]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        closeSheet('sheet-sendto');
+        const reel = currentReel();
+        if (!reel) return;
+        const action = btn.dataset.sendAction;
+        try {
+          const res = await apiRequest(`/reels/${encodeURIComponent(reel.id)}/share`, {
+            method: 'POST',
+            body: JSON.stringify({ channel: action.toLowerCase().replace(/\s+/g, '_') }),
+          }, Boolean(getToken()));
+          reel.shares_count = res.data.shares_count;
+          updateFeedOverlay();
+
+          const shareUrl = res.data.share_url || window.location.href;
+          if (action === 'Copy Link') {
+            if (navigator.clipboard) await navigator.clipboard.writeText(shareUrl).catch(() => {});
+            toast('Reel link copied!');
+          } else if (action === 'WhatsApp') {
+            window.open(`https://wa.me/?text=${encodeURIComponent(`Watch this ROBOLENS Motion Reel: ${shareUrl}`)}`, '_blank', 'noopener');
+          } else if (action === 'Download Video') {
+            window.open(reel.video_url, '_blank', 'noopener');
+          } else if (action === 'Robot Motion') {
+            if (reel.trajectory_url) window.open(reel.trajectory_url, '_blank', 'noopener');
+            else openMotionInspector(reel);
+          }
+        } catch (e) {
+          toast(e.message);
+        }
+      });
+    });
+    $('railReportBtn').addEventListener('click', () => showScreen('screen-report'));
+    $('reportBackBtn').addEventListener('click', () => showScreen('app-main'));
+    $('reportCancelBtn').addEventListener('click', () => showScreen('app-main'));
+    $('reportSubmitBtn').addEventListener('click', () => {
+      const reason = document.querySelector('input[name="reportReason"]:checked')?.value || 'Quality issue';
+      showScreen('app-main');
+      toast(`Quality report submitted: ${reason}`);
+    });
+
+    // Discover Reels
+    $('discoverRefreshBtn').addEventListener('click', loadReelsFeed);
+    $('discoverSearchInput').addEventListener('input', renderDiscover);
+    $('discoverFilterPills').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-dcat]');
+      if (!pill) return;
+      state.discoverCat = pill.dataset.dcat;
+      renderDiscover();
+    });
+    $('discoverTaskList').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-play-reel]');
+      if (card) { playReelById(card.dataset.playReel); return; }
+      const tCard = e.target.closest('[data-open-task]');
+      if (!tCard) return;
+      const task = state.tasks.find((t) => t.id === tCard.dataset.openTask);
+      if (task) openTaskDetail(task);
+    });
+    $('taskDetailBackBtn').addEventListener('click', () => {
+      showScreen('app-main');
+      switchTab('discover');
+    });
+    $('tdStartCamBtn').addEventListener('click', () => startCameraStudio(state.selectedTask));
+
+    // Camera & Upload Reel
+    $('camCloseBtn').addEventListener('click', () => showScreen('app-main'));
+    $('camShutterBtn').addEventListener('click', toggleShutter);
+    $('camFilePicker').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      state.mediaBlob = f;
+      state.mediaName = f.name;
+      state.mediaMime = f.type || 'video/mp4';
+      state.mediaSha256 = await computeSha256(f);
+      const pv = $('previewVideoEl');
+      if (pv) {
+        if (pv.src && pv.src.startsWith('blob:')) URL.revokeObjectURL(pv.src);
+        pv.src = URL.createObjectURL(f);
+      }
+      $('previewDurationTxt').textContent = `${f.name} (${(f.size / 1024).toFixed(0)} KB)`;
+      $('previewHashTxt').textContent = `SHA-256: ${state.mediaSha256.slice(0, 20)}...`;
+      showScreen('screen-video-preview');
+    });
+    $('previewUploadBtn').addEventListener('click', executeUpload);
+    $('upDoneBtn').addEventListener('click', () => {
+      closeSheet('sheet-upload');
+      showScreen('app-main');
+      switchTab('home');
+      updateFeedOverlay();
+    });
+
+    // Inbox
+    $('inboxRefreshBtn').addEventListener('click', loadInbox);
+    $('inboxModePills').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-inbox-mode]');
+      if (!pill) return;
+      state.inboxMode = pill.dataset.inboxMode;
+      document.querySelectorAll('[data-inbox-mode]').forEach((b) => b.classList.toggle('active', b === pill));
+      loadInbox();
+    });
+    $('inboxListContainer').addEventListener('click', (e) => {
+      const noteCard = e.target.closest('[data-note-reel]');
+      if (noteCard) { playReelById(noteCard.dataset.noteReel); return; }
+      const subCard = e.target.closest('[data-sub-id]');
+      if (subCard) inspectSubmissionSheet(subCard.dataset.subId, false);
+      const qaCard = e.target.closest('[data-qa-id]');
+      if (qaCard) inspectSubmissionSheet(qaCard.dataset.qaId, true);
+    });
+
+    // Profile Tabs & Settings
+    $('meSettingsOpenBtn').addEventListener('click', () => {
+      $('meSettingsCard').classList.toggle('hidden');
+    });
+    $('meExportMotionBtn').addEventListener('click', () => {
+      window.open(`${API_BASE}/reels/motion/export`, '_blank', 'noopener');
+      toast('Downloading LeRobot Motion Dataset JSON...');
+    });
+    $('profileReelsTabs').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-profile-tab]');
+      if (!pill) return;
+      state.profileTab = pill.dataset.profileTab;
+      document.querySelectorAll('[data-profile-tab]').forEach((b) => b.classList.toggle('active', b === pill));
+      renderProfileTab();
+    });
+    $('meReelsGrid').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-prof-reel]');
+      if (card) playReelById(card.dataset.profReel);
+    });
+
+    // Profile Actions
+    $('meEditProfileBtn').addEventListener('click', () => {
+      state.standaloneEdit = true;
+      prefillProfileForm();
+      showScreen('screen-fill-profile');
+    });
+    $('meEditInterestsBtn').addEventListener('click', () => {
+      state.standaloneEdit = true;
+      renderInterests();
+      showScreen('screen-interests');
+    });
+    $('meEditPinBtn').addEventListener('click', () => {
+      state.standaloneEdit = true;
+      state.pin = '';
+      renderCodeBoxes('pinBoxesRow', '', true);
+      showScreen('screen-create-pin');
+    });
+    $('meReplayTourBtn').addEventListener('click', () => {
+      state.onbIndex = 0;
+      renderOnboardingSlide();
+      showScreen('screen-onboarding');
+    });
+    $('meDatasetsBtn').addEventListener('click', async () => {
+      $('detailSheetTitle').textContent = 'Robotics Datasets & Exports';
+      openSheet('sheet-detail');
+      if (!state.user || !['ENTERPRISE', 'ADMIN'].includes(state.user.role)) {
+        $('detailSheetBody').innerHTML = `<p class="sub-copy" style="color:var(--amber);">Requires ENTERPRISE or ADMIN role.</p>`;
+        return;
+      }
+      try {
+        const res = await apiRequest('/datasets');
+        const list = res.data || [];
+        $('detailSheetBody').innerHTML = list.map((d) => `
+          <div class="m-card">
+            <div style="font-weight:800;">${escapeHtml(d.name)}</div>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin:4px 0 10px 0;">${escapeHtml(d.license)}</div>
+            <button class="btn-coral" style="height:40px; font-size:0.82rem;" data-export-ds="${escapeHtml(d.id)}">Export LeRobot Archive</button>
+          </div>
+        `).join('');
+        $('detailSheetBody').querySelectorAll('[data-export-ds]').forEach((b) => {
+          b.onclick = async () => {
+            try {
+              const exp = await apiRequest(`/datasets/${b.dataset.exportDs}/exports`, {
+                method: 'POST',
+                body: JSON.stringify({ format: 'LEROBOT' }),
+              });
+              const data = exp.data || {};
+              const url = data.download_url ? escapeHtml(data.download_url) : '';
+              const resultEl = document.createElement('div');
+              resultEl.style.marginTop = '10px';
+              resultEl.innerHTML = url
+                ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="btn-dark" style="display:flex; height:38px; font-size:0.78rem; text-decoration:none;">Download Export (${data.total_episodes ?? 0} episodes)</a>`
+                : `<span style="font-size:0.76rem; color:var(--emerald);">Export READY (${data.total_episodes ?? 0} episodes)</span>`;
+              b.parentElement.appendChild(resultEl);
+              toast(`Export READY (${data.total_episodes ?? 0} episodes)`);
+            } catch (err) {
+              toast(err.message);
+            }
+          };
+        });
+      } catch (e) {
+        $('detailSheetBody').innerHTML = `<p class="sub-copy" style="color:var(--coral);">${escapeHtml(e.message)}</p>`;
+      }
+    });
+    $('profileLogoutBtn').addEventListener('click', async () => {
+      try {
+        await apiRequest('/auth/logout', {
+          method: 'POST',
+          body: JSON.stringify({ refresh_token: localStorage.getItem(KEYS.refresh) }),
+        }, false);
       } catch {
-        showToast(`${window.location.origin}/api/v1`, 'info');
+        // Ignore
       }
-    });
-    $('flagEpisodeForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const reason = document.querySelector('input[name="flagReason"]:checked')?.value || 'Quality flag';
-      closeModal('modal-sheet-flag');
-      showToast(`Quality flag recorded: "${reason}"`, 'success');
-    });
-
-    $('toggleMobileFrameBtn').addEventListener('click', () => {
-      $('workspaceContent').classList.toggle('mobile-sim');
-    });
-
-    $('refreshOverviewBtn').addEventListener('click', loadOverview);
-    $('refreshTasksBtn').addEventListener('click', loadTasks);
-    $('taskSearchInput').addEventListener('input', renderTasksGrid);
-    $('taskCategoryChips').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-cat]');
-      if (!btn) return;
-      state.selectedTaskCategory = btn.dataset.cat;
-      renderTaskFilters();
-      renderTasksGrid();
-    });
-
-    $('tasksGrid').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-open-task]');
-      if (btn) openTaskDetailModal(btn.dataset.openTask);
-    });
-
-    $('btnStartTaskCapture').addEventListener('click', () => {
-      closeModal('modal-task-detail');
-      switchView('capture');
-    });
-
-    $('openCreateTaskBtn').addEventListener('click', () => openModal('modal-create-task'));
-    $('createTaskForm').addEventListener('submit', handleCreateTask);
-
-    // Capture Studio
-    $('btnStartCamera').addEventListener('click', enableCameraOrSimulator);
-    $('btnToggleRecord').addEventListener('click', toggleRecording);
-    $('localVideoFileInput').addEventListener('change', handleLocalVideoFile);
-    $('consentCheckbox').addEventListener('change', updateUploadButtonState);
-    $('captureTaskSelect').addEventListener('change', updateUploadButtonState);
-    $('btnSubmitUpload').addEventListener('click', executeIngestionPipeline);
-
-    // Submissions
-    $('refreshSubmissionsBtn').addEventListener('click', loadSubmissions);
-    $('submissionFilterChips').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-sub-filter]');
-      if (!btn) return;
-      state.selectedSubFilter = btn.dataset.subFilter;
-      document.querySelectorAll('#submissionFilterChips .chip').forEach((c) => {
-        c.classList.toggle('active', c.dataset.subFilter === state.selectedSubFilter);
-      });
-      renderSubmissionsTable();
-    });
-    $('submissionsTableBody').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-inspect-sub]');
-      if (btn) openSubmissionDetail(btn.dataset.inspectSub);
-    });
-    $('btnRefreshSubDetail').addEventListener('click', () => {
-      if (state.activeSubmissionId) openSubmissionDetail(state.activeSubmissionId);
-    });
-
-    // Review Workbench
-    $('refreshReviewBtn').addEventListener('click', loadReviewQueue);
-    $('reviewQueueBody').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-review-sub]');
-      if (btn) inspectReviewSubmission(btn.dataset.reviewSub);
-    });
-    $('btnAddHumanAnno').addEventListener('click', addHumanVerifiedAnnotation);
-    $('btnApproveSubmission').addEventListener('click', () => submitReviewDecision('APPROVED'));
-    $('btnRejectSubmission').addEventListener('click', () => submitReviewDecision('REJECTED'));
-
-    // Datasets & Exports
-    $('refreshDatasetsBtn').addEventListener('click', loadDatasets);
-    $('datasetsGrid').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-export-ds]');
-      if (btn) triggerDatasetExport(btn.dataset.exportDs);
-    });
-    $('btnVerifyExportStatus').addEventListener('click', verifyPersistedExport);
-
-    // Audit & Metrics
-    $('refreshAuditBtn').addEventListener('click', loadOpsAndAudit);
-    $('refreshMetricsBtn').addEventListener('click', loadMetricsSnapshot);
-
-    document.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape') {
-        closeDrawer();
-        document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
-      }
-    });
-    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-      backdrop.addEventListener('click', (ev) => {
-        if (ev.target === backdrop) backdrop.classList.remove('open');
-      });
+      clearTokens();
+      state.user = null;
+      showScreen('screen-lets-in');
+      toast('Signed out.');
     });
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
+    renderOnboardingSlide();
+    renderInterests();
+    initBirthdayWheel();
+    buildKeypads();
     bindEvents();
-    await hydrateSession();
-    await loadOverview();
+
+    const authed = await hydrateUser();
+    setTimeout(() => {
+      if (authed) {
+        showScreen('app-main');
+        switchTab('home');
+      } else if (localStorage.getItem(KEYS.onbDone)) {
+        showScreen('screen-lets-in');
+      } else {
+        showScreen('screen-onboarding');
+      }
+    }, 1050);
   });
 })();

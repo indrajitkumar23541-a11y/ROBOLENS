@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/robolens_widgets.dart';
 import '../../recording/screens/camera_recording_screen.dart';
 import '../../task_discovery/models/task_model.dart';
+import '../models/reel_model.dart';
 
 class VerticalFeedScreen extends StatefulWidget {
   const VerticalFeedScreen({super.key});
@@ -21,6 +22,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
 
   String _activeTab = 'For You';
   List<TaskModel> _tasks = [];
+  List<ReelModel> _reels = [];
   final Set<int> _likedIndices = {};
   final Set<int> _bookmarkedIndices = {};
   final Map<int, List<Map<String, dynamic>>> _localComments = {};
@@ -43,8 +45,13 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
   }
 
   Future<void> _loadFeed() async {
+    final tabKey = _activeTab == 'Following' ? 'following' : 'for_you';
+    final reelRes = await _apiClient.getReelsFeed(tab: tabKey);
     final res = await _apiClient.getTasks();
     if (!mounted) return;
+    if (reelRes.success && reelRes.data != null) {
+      setState(() => _reels = reelRes.data!);
+    }
     if (res.success && res.data != null && res.data!.isNotEmpty) {
       setState(() => _tasks = res.data!);
     } else {
@@ -55,7 +62,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
             title: 'Tabletop Cup Pick & Place',
             category: 'tabletop_manipulation',
             description: 'Pick a coffee mug, rotate 90°, and place gently inside target tray.',
-            instructions_md: 'Frame 30° from above. Grasp firmly.',
+            instructionsMd: 'Frame 30° from above. Grasp firmly.',
             expectedDurationMin: 8,
             expectedDurationMax: 35,
             rewardAmount: 150,
@@ -67,7 +74,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
             title: 'Cabinet Drawer Pull & Storage',
             category: 'household_manipulation',
             description: 'Pull drawer open smoothly, insert household object, and close.',
-            instructions_md: 'Keep drawer handle visible.',
+            instructionsMd: 'Keep drawer handle visible.',
             expectedDurationMin: 10,
             expectedDurationMax: 45,
             rewardAmount: 200,
@@ -79,7 +86,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
             title: 'Peg-in-Hole Precision Alignment',
             category: 'precision_assembly',
             description: 'Align cylindrical peg perpendicular to receptacle and insert.',
-            instructions_md: 'Macro framing on insertion zone.',
+            instructionsMd: 'Macro framing on insertion zone.',
             expectedDurationMin: 12,
             expectedDurationMax: 60,
             rewardAmount: 280,
@@ -429,25 +436,92 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
     );
   }
 
+  void _openMotionInspectorSheet(ReelModel? reel) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: RoboColors.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 16, 22, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '🤖 Robot Motion Capture Telemetry',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 10),
+            if (reel == null)
+              const Text(
+                'Record or upload a Reel to inspect OpenCV/MediaPipe kinematic trajectory & robot readiness.',
+                style: TextStyle(color: RoboColors.textSecondary, fontSize: 13),
+              )
+            else ...[
+              Text(
+                'Readiness: ${reel.robotReadinessScore}% · ${reel.motionFramesCount} frames · ${reel.fps} FPS',
+                style: const TextStyle(color: RoboColors.emerald, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              ...reel.motionPhases.map(
+                (p) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('${p.label} (${p.startTimeMs}–${p.endTimeMs}ms)'),
+                      Text(
+                        '${(p.confidence * 100).round()}%',
+                        style: const TextStyle(color: RoboColors.coralBright, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final itemCount = _reels.isNotEmpty ? _reels.length : _tasks.length;
     return Scaffold(
       backgroundColor: RoboColors.bgCanvas,
       body: Stack(
         children: [
-          if (_tasks.isEmpty)
+          if (itemCount == 0)
             const Center(child: CoralDottedSpinner())
           else
             PageView.builder(
               controller: _pageCtrl,
               scrollDirection: Axis.vertical,
-              itemCount: _tasks.length,
+              itemCount: itemCount,
               itemBuilder: (context, index) {
-                final task = _tasks[index];
-                final liked = _likedIndices.contains(index);
-                final saved = _bookmarkedIndices.contains(index);
+                final reel = index < _reels.length ? _reels[index] : null;
+                final task = _tasks[index % (_tasks.isEmpty ? 1 : _tasks.length)];
+                final liked = reel != null ? reel.isLiked : _likedIndices.contains(index);
+                final saved = reel != null ? reel.isSaved : _bookmarkedIndices.contains(index);
 
-                return Stack(
+                return GestureDetector(
+                  onDoubleTap: () async {
+                    if (reel != null) {
+                      final res = await _apiClient.toggleReelLike(reel.id);
+                      if (res.success && res.data != null && mounted) {
+                        setState(() {
+                          reel.isLiked = res.data!['is_liked'] ?? !reel.isLiked;
+                          reel.likesCount = res.data!['likes_count'] ?? reel.likesCount;
+                        });
+                      }
+                    } else {
+                      setState(() => _likedIndices.add(index));
+                    }
+                  },
+                  child: Stack(
                   fit: StackFit.expand,
                   children: [
                     AnimatedBuilder(
@@ -497,7 +571,9 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                                       border: Border.all(color: RoboColors.coral),
                                     ),
                                     child: Text(
-                                      '${task.category.replaceAll('_', ' ').toUpperCase()} · ₹${task.rewardAmount.toInt()}',
+                                      reel != null
+                                          ? '@${reel.creator.username} · ${reel.motionCategory.replaceAll('_', ' ').toUpperCase()}'
+                                          : '${task.category.replaceAll('_', ' ').toUpperCase()} · ₹${task.rewardAmount.toInt()}',
                                       style: const TextStyle(
                                         color: RoboColors.coralBright,
                                         fontSize: 10.5,
@@ -507,16 +583,20 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                                   ),
                                   const SizedBox(height: 10),
                                   Text(
-                                    task.title,
+                                    reel != null ? reel.caption : task.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 21,
+                                      fontSize: 19,
                                       fontWeight: FontWeight.w800,
                                       color: Colors.white,
                                     ),
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    task.description,
+                                    reel != null
+                                        ? '${reel.hashtags.map((h) => '#$h').join(' ')} · 🤖 ${reel.robotReadinessScore}% Robot Ready'
+                                        : task.description,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -538,7 +618,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                                       },
                                       icon: const Icon(Icons.videocam_rounded, size: 18),
                                       label: const Text(
-                                        'Record Demonstration',
+                                        'Create Motion Reel',
                                         style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                                       ),
                                       style: ElevatedButton.styleFrom(
@@ -559,36 +639,66 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                               children: [
                                 _railAction(
                                   icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                  label: '${248 + index * 14 + (liked ? 1 : 0)}',
+                                  label: reel != null ? '${reel.likesCount}' : '${248 + index * 14 + (liked ? 1 : 0)}',
                                   iconColor: liked ? RoboColors.coral : Colors.white,
-                                  onTap: () => setState(() {
-                                    if (liked) {
-                                      _likedIndices.remove(index);
+                                  onTap: () async {
+                                    if (reel != null) {
+                                      final res = await _apiClient.toggleReelLike(reel.id);
+                                      if (res.success && res.data != null && mounted) {
+                                        setState(() {
+                                          reel.isLiked = res.data!['is_liked'] ?? !reel.isLiked;
+                                          reel.likesCount = res.data!['likes_count'] ?? reel.likesCount;
+                                        });
+                                      }
                                     } else {
-                                      _likedIndices.add(index);
+                                      setState(() {
+                                        if (liked) {
+                                          _likedIndices.remove(index);
+                                        } else {
+                                          _likedIndices.add(index);
+                                        }
+                                      });
                                     }
-                                  }),
+                                  },
                                 ),
                                 _railAction(
                                   icon: Icons.chat_bubble_rounded,
-                                  label: '${(_localComments[index]?.length ?? 2)} segs',
+                                  label: reel != null ? '${reel.commentsCount}' : '${(_localComments[index]?.length ?? 2)}',
                                   onTap: () => _openCommentsSheet(index, task),
                                 ),
                                 _railAction(
                                   icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                                  label: saved ? 'Saved' : 'Save',
+                                  label: reel != null ? '${reel.savesCount}' : (saved ? 'Saved' : 'Save'),
                                   iconColor: saved ? RoboColors.coral : Colors.white,
-                                  onTap: () => setState(() {
-                                    if (saved) {
-                                      _bookmarkedIndices.remove(index);
+                                  onTap: () async {
+                                    if (reel != null) {
+                                      final res = await _apiClient.toggleReelSave(reel.id);
+                                      if (res.success && res.data != null && mounted) {
+                                        setState(() {
+                                          reel.isSaved = res.data!['is_saved'] ?? !reel.isSaved;
+                                          reel.savesCount = res.data!['saves_count'] ?? reel.savesCount;
+                                        });
+                                      }
                                     } else {
-                                      _bookmarkedIndices.add(index);
+                                      setState(() {
+                                        if (saved) {
+                                          _bookmarkedIndices.remove(index);
+                                        } else {
+                                          _bookmarkedIndices.add(index);
+                                        }
+                                      });
                                     }
-                                  }),
+                                  },
+                                ),
+                                _railAction(
+                                  icon: Icons.precision_manufacturing_rounded,
+                                  label: 'Motion',
+                                  iconColor: RoboColors.emerald,
+                                  onTap: () => _openMotionInspectorSheet(reel),
                                 ),
                                 _railAction(
                                   icon: Icons.share_rounded,
-                                  label: 'Export',
+                                  label: 'Share',
                                   onTap: () => _openSendToSheet(task),
                                 ),
                                 _railAction(
@@ -603,6 +713,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                       ),
                     ),
                   ],
+                ),
                 );
               },
             ),

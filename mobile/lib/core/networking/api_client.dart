@@ -4,6 +4,7 @@ import '../constants/api_constants.dart';
 import '../storage/token_storage.dart';
 import '../../features/task_discovery/models/task_model.dart';
 import '../../features/submissions/models/submission_model.dart';
+import '../../features/feed/models/reel_model.dart';
 
 class ApiResponse<T> {
   final bool success;
@@ -414,6 +415,132 @@ class ApiClient {
       return ApiResponse(success: false, errorMessage: body['error']?['message']);
     } catch (e) {
       return ApiResponse(success: false, errorMessage: 'Failed to add annotation: $e');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // TikTok Reels & Free Robot Motion Capture APIs
+  // ---------------------------------------------------------------------------
+  Future<ApiResponse<List<ReelModel>>> getReelsFeed({String tab = 'for_you'}) async {
+    try {
+      final response = await _authorizedGet('${ApiConstants.reels}/feed?tab=$tab&limit=30');
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        final items = (body['data'] as List).map((e) => ReelModel.fromJson(e)).toList();
+        return ApiResponse(success: true, data: items);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message'] ?? 'Failed to fetch reels');
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Network error: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> toggleReelLike(String reelId) async {
+    try {
+      final response = await _authorizedPost('${ApiConstants.reels}/$reelId/like', {});
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Like failed: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> toggleReelSave(String reelId) async {
+    try {
+      final response = await _authorizedPost('${ApiConstants.reels}/$reelId/save', {});
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Save failed: $e');
+    }
+  }
+
+  Future<ApiResponse<List<Map<String, dynamic>>>> getReelComments(String reelId) async {
+    try {
+      final response = await _authorizedGet('${ApiConstants.reels}/$reelId/comments');
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        final list = List<Map<String, dynamic>>.from(body['data'] as List);
+        return ApiResponse(success: true, data: list);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Failed to load comments: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> postReelComment(String reelId, String text) async {
+    try {
+      final response = await _authorizedPost('${ApiConstants.reels}/$reelId/comments', {'body': text});
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 201 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Comment failed: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> getReelMotion(String reelId) async {
+    try {
+      final response = await _authorizedGet('${ApiConstants.reels}/$reelId/motion');
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Motion load failed: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> toggleFollowCreator(String userId) async {
+    try {
+      final response = await _authorizedPost('${ApiConstants.reels}/users/$userId/follow', {});
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Follow failed: $e');
+    }
+  }
+
+  Future<ApiResponse<ReelModel>> uploadReelVideo({
+    required String filePath,
+    required String caption,
+    String hashtags = '#robotics #motion',
+    String motionCategory = 'tabletop_manipulation',
+    bool captureMotionForRobots = true,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl${ApiConstants.reels}/upload');
+      final req = http.MultipartRequest('POST', uri);
+      final token = await TokenStorage.getAccessToken();
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      req.fields['caption'] = caption;
+      req.fields['hashtags'] = hashtags;
+      req.fields['motion_category'] = motionCategory;
+      req.fields['capture_motion_for_robots'] = captureMotionForRobots.toString();
+      req.files.add(await http.MultipartFile.fromPath('file', filePath));
+
+      final streamed = await req.send();
+      final res = await http.Response.fromStream(streamed);
+      final body = jsonDecode(res.body);
+      if (res.statusCode == 201 && body['success'] == true) {
+        return ApiResponse(success: true, data: ReelModel.fromJson(body['data']));
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message'] ?? 'Reel upload failed');
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Upload error: $e');
     }
   }
 }

@@ -49,6 +49,7 @@ venv.bak/
 scratch/
 minio-data/
 postgres-data/
+media_store/
 
 # IDE & OS
 .vscode/
@@ -77,4 +78,10 @@ mobile/.pub/
 .gradle/
 **/android/.gradle/
 **/ios/Pods/
+mobile/android/local.properties
+mobile/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
+mobile/ios/Flutter/ephemeral/
+mobile/ios/Runner/GeneratedPluginRegistrant.*
 **/ios/.symlinks/

@@ -8,6 +8,7 @@ from app.models.user import User, UserRole
 from app.services.token_store import token_store
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_optional_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 
 def get_current_token_payload(token: str = Depends(oauth2_scheme)) -> dict:
@@ -61,6 +62,25 @@ def get_current_active_user(
 ) -> User:
     """Ensure user is active."""
     return current_user
+
+
+def get_optional_current_user(
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(oauth2_optional_scheme)
+) -> Optional[User]:
+    """Return User when a valid active Bearer token is supplied, else None."""
+    if not token:
+        return None
+    payload = decode_token(token)
+    if not payload or payload.get("type") != "access":
+        return None
+    if token_store.is_token_revoked(payload.get("jti")):
+        return None
+    user_id = payload.get("sub")
+    if not user_id:
+        return None
+    user = db.query(User).filter(User.id == user_id, User.is_active == True).first()
+    return user
 
 
 def require_role(*roles: UserRole):

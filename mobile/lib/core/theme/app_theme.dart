@@ -33,7 +33,7 @@ class AppTheme {
         surface: RoboColors.bgSurface,
         error: RoboColors.coral,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: RoboColors.bgSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(

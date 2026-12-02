@@ -2,772 +2,803 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>ROBOLENS Studio — Physical AI Data &amp; Robotics Infrastructure</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ROBOLENS</title>
+  <link rel="icon" type="image/png" href="/static/robolens-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-  <div class="app-shell">
-    <!-- Sidebar Navigation -->
-    <aside class="sidebar" id="appSidebar">
-      <div class="brand-lockup">
-        <div class="brand-lockup-left">
-          <div class="brand-emblem">
-            <img src="/assets/logo.png" alt="ROBOLENS" class="brand-logo" onerror="this.style.display='none'; this.parentElement.textContent='R';">
-          </div>
-          <div>
-            <div class="brand-name">ROBOLENS <span class="badge badge-processing" style="font-size:0.58rem;">v1.0</span></div>
-            <div class="brand-tag">Physical AI Studio</div>
-          </div>
+  <div class="app-viewport" id="appViewport">
+    <!-- 1. SPLASH SCREEN (Row 1 Col 1) -->
+    <section class="screen active" id="screen-splash">
+      <div class="splash-center">
+        <div class="splash-logo-box">
+          <img src="/static/robolens-logo.png" alt="ROBOLENS Official Logo" class="splash-logo-img">
         </div>
-        <button class="mobile-drawer-close" id="mobileDrawerCloseBtn" aria-label="Close navigation">✕</button>
+        <svg class="coral-spinner" viewBox="0 0 50 50">
+          <circle cx="25" cy="7" r="4.2" fill="#FF4D67"/>
+          <circle cx="37.7" cy="12.3" r="3.8" fill="#FF4D67" opacity="0.88"/>
+          <circle cx="43" cy="25" r="3.4" fill="#FF4D67" opacity="0.74"/>
+          <circle cx="37.7" cy="37.7" r="3" fill="#FF4D67" opacity="0.6"/>
+          <circle cx="25" cy="43" r="2.6" fill="#FF4D67" opacity="0.46"/>
+          <circle cx="12.3" cy="37.7" r="2.3" fill="#FF4D67" opacity="0.34"/>
+          <circle cx="7" cy="25" r="2" fill="#FF4D67" opacity="0.22"/>
+        </svg>
       </div>
+    </section>
 
-      <div class="nav-section-label">Contributor Studio</div>
-      <div class="nav-list">
-        <button class="nav-btn active" data-view="overview">
-          <span class="nav-btn-left"><span class="nav-icon">◈</span> Discover &amp; Feed</span>
+    <!-- 2-4. ONBOARDING CAROUSEL (Row 1 Col 2-4) -->
+    <section class="screen" id="screen-onboarding">
+      <div class="screen-pad">
+        <div style="display:flex; justify-content:flex-end;">
+          <button class="coral-link" id="onbSkipBtn" style="color:var(--text-muted); font-size:0.85rem;">Skip</button>
+        </div>
+        <div class="onb-art-box" id="onbArtBox"></div>
+        <h1 class="onb-headline" id="onbHeadline">Watch robotics actions from around the world</h1>
+        <div class="onb-dots" id="onbDots"></div>
+        <button class="btn-coral" id="onbNextBtn">Next</button>
+      </div>
+    </section>
+
+    <!-- 5. LET'S YOU IN (Row 1 Col 5) -->
+    <section class="screen" id="screen-lets-in">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-onboarding">←</button>
+      </div>
+      <div class="screen-pad" style="padding-top:4px;">
+        <div style="display:flex; justify-content:center; margin:4px 0 18px 0;">
+          <svg width="160" height="135" viewBox="0 0 200 160" fill="none">
+            <circle cx="100" cy="80" r="62" fill="#1F222A"/>
+            <circle cx="100" cy="68" r="26" fill="#FF4D67" opacity="0.85"/>
+            <path d="M58 124c8-22 26-32 42-32s34 10 42 32" fill="#2A2E39"/>
+            <circle cx="144" cy="46" r="14" fill="#FF4D67"/>
+          </svg>
+        </div>
+        <h1 style="font-size:2.15rem; font-weight:800; text-align:center; margin-bottom:24px;">Let's you in</h1>
+
+        <button class="social-card-btn" data-quick-persona="contributor">
+          <span style="color:#FF4D67; font-size:1.1rem;">●</span> Continue as Contributor
         </button>
-        <button class="nav-btn" data-view="tasks">
-          <span class="nav-btn-left"><span class="nav-icon">◫</span> Task Marketplace</span>
-          <span class="nav-badge" id="badge-tasks-count">0</span>
+        <button class="social-card-btn" data-quick-persona="reviewer">
+          <span style="color:#10B981; font-size:1.1rem;">✓</span> Continue as QA Reviewer
         </button>
-        <button class="nav-btn" data-view="capture">
-          <span class="nav-btn-left"><span class="nav-icon">◉</span> Capture Studio</span>
+        <button class="social-card-btn" data-quick-persona="enterprise">
+          <span style="color:#60A5FA; font-size:1.1rem;">◆</span> Continue as Robotics Lab
         </button>
-        <button class="nav-btn" data-view="submissions">
-          <span class="nav-btn-left"><span class="nav-icon">◳</span> My Submissions</span>
-          <span class="nav-badge" id="badge-subs-count">0</span>
-        </button>
-      </div>
 
-      <div class="nav-section-label">Quality &amp; Data Ops</div>
-      <div class="nav-list">
-        <button class="nav-btn" data-view="review">
-          <span class="nav-btn-left"><span class="nav-icon">✓</span> QA Review Queue</span>
-          <span class="nav-badge" id="badge-review-count">0</span>
-        </button>
-        <button class="nav-btn" data-view="datasets">
-          <span class="nav-btn-left"><span class="nav-icon">⬡</span> Datasets &amp; Exports</span>
-        </button>
-        <button class="nav-btn" data-view="audit">
-          <span class="nav-btn-left"><span class="nav-icon">⌘</span> Ops &amp; Audit Logs</span>
-        </button>
-      </div>
+        <div class="or-line">or</div>
 
-      <div class="sidebar-footer">
-        <div class="user-card" id="sidebarUserCard" style="cursor:pointer;" title="Edit Profile">
-          <div class="avatar-circle" id="sidebarAvatar">?</div>
-          <div class="user-meta">
-            <div class="user-name" id="sidebarUserName">Not Signed In</div>
-            <span class="role-pill" id="sidebarUserRole">GUEST</span>
-          </div>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn btn-primary btn-sm" style="flex:1;" id="sidebarAuthBtn">Sign In</button>
-          <button class="btn btn-sm hidden" id="sidebarLogoutBtn">Sign Out</button>
+        <button class="btn-coral" data-go="screen-login">Sign in with password</button>
+
+        <div class="auth-bottom-link">
+          Don't have an account? <button class="coral-link" data-go="screen-signup">Sign up</button>
         </div>
       </div>
-    </aside>
+    </section>
 
-    <!-- Main Content Column -->
-    <div class="main-area">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation">☰</button>
-          <h1 class="page-title" id="topbarTitle">Discover &amp; Telemetry</h1>
-          <span class="env-chip" id="liveHealthPill">
-            <span class="status-dot" id="liveHealthDot"></span>
-            <span id="liveHealthText">Probing API...</span>
-          </span>
-        </div>
-
-        <div class="topbar-actions">
-          <button class="btn btn-sm mobile-only-hide" id="openOnboardingBtn">Tour</button>
-          <button class="btn btn-sm mobile-only-hide" id="toggleMobileFrameBtn" title="Toggle 410px mobile preview">Mobile View</button>
-          <a href="/api/v1/docs" target="_blank" rel="noopener" class="btn btn-sm mobile-only-hide">API Docs ↗</a>
-          <button class="btn btn-primary btn-sm" id="topbarAuthBtn">Sign In</button>
-        </div>
-      </header>
-
-      <main class="workspace-content" id="workspaceContent">
-        <!-- VIEW 1: DISCOVER FEED + TELEMETRY OVERVIEW -->
-        <section id="view-overview" class="view-section">
-          <div id="guestWelcomeBanner" class="panel" style="margin-bottom:20px; border-color:rgba(255,77,103,0.35); background:linear-gradient(135deg, rgba(255,77,103,0.16), rgba(31,34,42,0.95));">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
-              <div>
-                <div style="font-size:1.2rem; font-weight:800; margin-bottom:4px;">Let's you in to ROBOLENS</div>
-                <div class="panel-sub">Capture real-world manipulation episodes, verify AI segments, and export LeRobot &amp; RLDS robotics datasets.</div>
-              </div>
-              <div class="toolbar-group">
-                <button class="btn btn-primary" id="heroSignInBtn">Sign In with Password</button>
-                <button class="btn" id="heroRegisterBtn">Create Account</button>
-                <button class="btn btn-ghost" id="heroOnboardingBtn">Onboarding Tour</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid-4">
-            <div class="kpi-card">
-              <div class="kpi-label">Active Tasks</div>
-              <div class="kpi-value" id="kpiTasks">—</div>
-              <div class="kpi-foot">Live robotics tasks</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">My Submissions</div>
-              <div class="kpi-value" id="kpiSubmissions">—</div>
-              <div class="kpi-foot" id="kpiApprovedSub">Approved episodes: —</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">QA Review Queue</div>
-              <div class="kpi-value" id="kpiReviewQueue">—</div>
-              <div class="kpi-foot">Human verification gate</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Platform Health</div>
-              <div class="kpi-value" id="kpiHealthStatus">—</div>
-              <div class="kpi-foot" id="kpiDbBackend">Backend: —</div>
-            </div>
-          </div>
-
-          <div class="split-2-1">
-            <!-- Reference-Inspired Vertical Episode Feed Stage (Row 5-6) -->
-            <div class="feed-stage" id="feedStage">
-              <canvas id="feedPreviewCanvas" class="feed-bg-canvas"></canvas>
-              <div class="feed-gradient-scrim"></div>
-
-              <div class="feed-topbar">
-                <div class="feed-tabs">
-                  <button class="feed-tab active" data-feed-tab="foryou">For You</button>
-                  <button class="feed-tab" data-feed-tab="tasks">Tasks</button>
-                  <button class="feed-tab" data-feed-tab="verified">Verified</button>
-                </div>
-                <span class="badge badge-processing" id="feedEpisodeBadge">LIVE EPISODE</span>
-              </div>
-
-              <div class="feed-body-row">
-                <div class="feed-meta">
-                  <div class="feed-author">
-                    <div class="avatar-circle" style="width:34px; height:34px;">RL</div>
-                    <div>
-                      <div style="font-size:0.86rem; font-weight:800;" id="feedTaskTitle">Tabletop Cup Pick &amp; Place</div>
-                      <div style="font-size:0.72rem; color:var(--text-secondary);" id="feedTaskSubtitle">@robolens_lab · Egocentric RGB</div>
-                    </div>
-                  </div>
-                  <div style="font-size:0.78rem; color:var(--text-secondary); line-height:1.4;" id="feedTaskDesc">
-                    Real-time manipulation trajectory capture with AI action boundaries &amp; human verification.
-                  </div>
-                </div>
-
-                <div class="feed-action-rail">
-                  <button class="rail-btn" id="railLikeBtn" title="Endorse Episode">
-                    <span class="rail-icon">♥</span>
-                    <span id="railLikeCount">248</span>
-                  </button>
-                  <button class="rail-btn" id="railAnnoBtn" title="Annotations Drawer">
-                    <span class="rail-icon">💬</span>
-                    <span id="railAnnoCount">4 segs</span>
-                  </button>
-                  <button class="rail-btn" id="railExportBtn" title="Export / Share Sheet">
-                    <span class="rail-icon">↗</span>
-                    <span>Export</span>
-                  </button>
-                  <button class="rail-btn" id="railFlagBtn" title="Report / Quality Flag">
-                    <span class="rail-icon">⚑</span>
-                    <span>Flag</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Column: Infrastructure Probes + Quick Launch -->
-            <div style="display:flex; flex-direction:column; gap:16px;">
-              <div class="panel">
-                <div class="panel-header">
-                  <div>
-                    <div class="panel-title">Infrastructure Probes</div>
-                    <div class="panel-sub">Live <span class="mono">/api/v1/health/ready</span></div>
-                  </div>
-                  <button class="btn btn-sm" id="refreshOverviewBtn">Refresh</button>
-                </div>
-                <div id="serviceHealthGrid" class="grid-2" style="gap:10px;"></div>
-              </div>
-
-              <div class="panel">
-                <div class="panel-header">
-                  <div>
-                    <div class="panel-title">Quick Launch</div>
-                    <div class="panel-sub">Choose your workflow or customize interests</div>
-                  </div>
-                </div>
-                <div style="display:flex; flex-direction:column; gap:10px;">
-                  <button class="btn btn-primary" data-jump="capture">◉ Open Capture &amp; Upload Studio</button>
-                  <button class="btn" data-jump="tasks">◫ Browse Recording Tasks</button>
-                  <button class="btn" data-jump="submissions">◳ Track Pipeline &amp; Annotations</button>
-                  <button class="btn" data-jump="review">✓ Open QA Review Workbench</button>
-                  <button class="btn" id="openInterestsBtn">✦ Choose Robotics Interests</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 2: TASK MARKETPLACE -->
-        <section id="view-tasks" class="view-section hidden">
-          <div class="panel-header">
-            <div class="search-wrap">
-              <input type="text" class="input" id="taskSearchInput" placeholder="Search tasks by title or category...">
-            </div>
-            <div class="toolbar-group">
-              <button class="btn btn-sm" id="refreshTasksBtn">Refresh</button>
-              <button class="btn btn-primary btn-sm hidden" id="openCreateTaskBtn">+ Create Task</button>
-            </div>
-          </div>
-          <div class="chip-bar" id="taskCategoryChips"></div>
-          <div id="tasksGrid" class="grid-3"></div>
-        </section>
-
-        <!-- VIEW 3: CAPTURE & UPLOAD STUDIO -->
-        <section id="view-capture" class="view-section hidden">
-          <div class="split-2-1">
-            <div class="panel">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title">Episode Capture Viewport</div>
-                  <div class="panel-sub">Record via live camera, simulator stream, or upload a local `.mp4` / `.webm` demonstration</div>
-                </div>
-                <span class="badge badge-processing" id="captureModeBadge">IDLE</span>
-              </div>
-
-              <div class="capture-viewport">
-                <video id="studioVideo" autoplay muted playsinline></video>
-                <canvas id="studioCanvas" class="hidden"></canvas>
-                <div class="capture-hud-overlay">
-                  <div class="hud-row">
-                    <span class="hud-pill" id="hudResolution">1280×720 · 30 FPS</span>
-                    <span class="hud-pill" id="hudTimer">00:00</span>
-                  </div>
-                  <div class="reticle">
-                    <span class="reticle-label" id="hudReticleLabel">MANIPULATION_ZONE</span>
-                  </div>
-                  <div class="hud-row">
-                    <span class="hud-pill" id="hudStreamSource">SOURCE: STANDBY</span>
-                    <span class="hud-pill" id="hudFileSize">0.00 MB</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="toolbar-group" style="margin-top:14px;">
-                <button class="btn btn-primary" id="btnStartCamera">Enable Camera / Simulator</button>
-                <button class="btn btn-danger" id="btnToggleRecord" disabled>● Start Recording</button>
-                <label class="btn" style="cursor:pointer;">
-                  Select Video File
-                  <input type="file" id="localVideoFileInput" accept="video/mp4,video/webm,video/quicktime" class="hidden">
-                </label>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title">Direct-to-S3 Ingestion Pipeline</div>
-                  <div class="panel-sub">SHA-256 checksum + consent + presigned upload</div>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <label class="field-label" for="captureTaskSelect">Target Task</label>
-                <select class="select" id="captureTaskSelect"></select>
-              </div>
-
-              <div class="form-row">
-                <label class="field-label">Selected Episode Media</label>
-                <div class="panel" style="padding:12px; background:var(--bg-surface);">
-                  <div class="mono" style="font-size:0.78rem;" id="selectedMediaName">No video captured or selected yet</div>
-                  <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;" id="selectedMediaHash">SHA-256: —</div>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <label class="coral-check" style="align-items:flex-start;">
-                  <input type="checkbox" id="consentCheckbox" style="margin-top:2px;">
-                  <span>I explicitly consent to data collection and robotics AI training under policy <span class="mono">v1.0</span>.</span>
-                </label>
-              </div>
-
-              <button class="btn btn-primary" style="width:100%;" id="btnSubmitUpload" disabled>Create Submission &amp; Upload</button>
-
-              <div style="margin-top:16px;">
-                <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:6px;">
-                  <span id="uploadStageText" style="color:var(--text-secondary);">Ready</span>
-                  <span class="mono" id="uploadPctText">0%</span>
-                </div>
-                <div class="progress-track">
-                  <div class="progress-fill" id="uploadProgressFill"></div>
-                </div>
-              </div>
-
-              <div id="liveProcessingCard" class="panel hidden" style="margin-top:14px; padding:12px; background:var(--bg-surface);">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:0.78rem; font-weight:700;">Worker Pipeline</span>
-                  <span class="badge badge-processing" id="liveProcBadge">PROCESSING</span>
-                </div>
-                <div class="mono" style="font-size:0.72rem; color:var(--text-secondary); margin-top:6px;" id="liveProcStage">Stage: AI_ANALYSIS</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 4: MY SUBMISSIONS -->
-        <section id="view-submissions" class="view-section hidden">
-          <div class="panel-header">
-            <div class="chip-bar" id="submissionFilterChips" style="margin-bottom:0;">
-              <button class="chip active" data-sub-filter="ALL">All</button>
-              <button class="chip" data-sub-filter="PROCESSING">Processing</button>
-              <button class="chip" data-sub-filter="IN_REVIEW">In Review</button>
-              <button class="chip" data-sub-filter="APPROVED">Approved</button>
-              <button class="chip" data-sub-filter="REJECTED">Rejected</button>
-              <button class="chip" data-sub-filter="FAILED">Failed</button>
-            </div>
-            <button class="btn btn-sm" id="refreshSubmissionsBtn">Refresh</button>
-          </div>
-          <div class="panel" style="margin-top:14px;">
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Episode ID</th>
-                    <th>Task ID</th>
-                    <th>Status</th>
-                    <th>Created</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="submissionsTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 5: QA REVIEW WORKBENCH -->
-        <section id="view-review" class="view-section hidden">
-          <div class="split-2-1">
-            <div class="panel">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title">Human Quality Verification Queue</div>
-                  <div class="panel-sub">Requires <span class="mono">REVIEWER</span> or <span class="mono">ADMIN</span> role</div>
-                </div>
-                <button class="btn btn-sm" id="refreshReviewBtn">Refresh Queue</button>
-              </div>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Task</th>
-                      <th>Episode</th>
-                      <th>Status</th>
-                      <th>Annotations</th>
-                      <th>Inspect</th>
-                    </tr>
-                  </thead>
-                  <tbody id="reviewQueueBody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="panel" id="reviewInspectorPanel">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title">Episode Inspector</div>
-                  <div class="panel-sub" id="reviewSelectedLabel">Select a submission from the queue</div>
-                </div>
-              </div>
-
-              <div id="reviewInspectorEmpty" class="panel-sub" style="padding:20px 0;">
-                Select any pending submission to inspect AI-generated segment intervals, add <span class="mono">HUMAN_VERIFIED</span> ground-truth corrections, and submit a quality decision.
-              </div>
-
-              <div id="reviewInspectorBody" class="hidden">
-                <div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary);">Annotation Provenance Timeline</div>
-                <div class="timeline-track" id="reviewTimelineBar"></div>
-                <div id="reviewAnnotationsList" style="max-height:190px; overflow-y:auto; margin-bottom:14px;"></div>
-
-                <div style="border-top:1px solid var(--border-subtle); padding-top:12px; margin-bottom:14px;">
-                  <div style="font-size:0.8rem; font-weight:700; margin-bottom:8px;">Add HUMAN_VERIFIED Segment</div>
-                  <div class="grid-3" style="gap:8px;">
-                    <input class="input" id="annoLabelInput" placeholder="e.g. grasp_object">
-                    <input class="input" id="annoStartInput" type="number" min="0" placeholder="Start ms">
-                    <input class="input" id="annoEndInput" type="number" min="1" placeholder="End ms">
-                  </div>
-                  <button class="btn btn-sm" style="margin-top:8px;" id="btnAddHumanAnno">+ Add Ground-Truth Label</button>
-                </div>
-
-                <div style="border-top:1px solid var(--border-subtle); padding-top:12px;">
-                  <div style="font-size:0.8rem; font-weight:700; margin-bottom:8px;">Final Quality Decision</div>
-                  <textarea class="textarea" id="reviewNotesInput" rows="2" placeholder="Feedback or rejection reason..."></textarea>
-                  <div class="toolbar-group" style="margin-top:10px;">
-                    <button class="btn btn-success" style="flex:1;" id="btnApproveSubmission">✓ Approve Episode</button>
-                    <button class="btn btn-danger" style="flex:1;" id="btnRejectSubmission">✕ Reject Episode</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 6: DATASETS & EXPORTS -->
-        <section id="view-datasets" class="view-section hidden">
-          <div class="panel-header">
-            <div>
-              <div class="panel-title">Robotics Benchmark Datasets &amp; Exports</div>
-              <div class="panel-sub">Requires <span class="mono">ENTERPRISE</span> or <span class="mono">ADMIN</span> role · LeRobot, RLDS &amp; Provenance Manifests</div>
-            </div>
-            <button class="btn btn-sm" id="refreshDatasetsBtn">Refresh</button>
-          </div>
-
-          <div id="datasetsGrid" class="grid-2" style="margin-top:12px;"></div>
-
-          <div class="panel hidden" id="exportReceiptPanel" style="margin-top:18px; border-color:rgba(16,185,129,0.4);">
-            <div class="panel-header">
-              <div>
-                <div class="panel-title">Persisted Export Artifact</div>
-                <div class="panel-sub" id="exportReceiptMeta">—</div>
-              </div>
-              <span class="badge badge-approved" id="exportReceiptStatus">READY</span>
-            </div>
-            <div class="grid-3" style="gap:12px; font-size:0.8rem;">
-              <div><span style="color:var(--text-muted);">Export ID:</span> <span class="mono" id="exportReceiptId">—</span></div>
-              <div><span style="color:var(--text-muted);">SHA-256:</span> <span class="mono" id="exportReceiptHash">—</span></div>
-              <div><span style="color:var(--text-muted);">Size / Episodes:</span> <span class="mono" id="exportReceiptSize">—</span></div>
-            </div>
-            <div class="toolbar-group" style="margin-top:12px;">
-              <a id="exportDownloadLink" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Download Signed Archive ↗</a>
-              <button class="btn btn-sm" id="btnVerifyExportStatus">Re-verify via GET /exports/{id}</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 7: OPS & AUDIT LOGS -->
-        <section id="view-audit" class="view-section hidden">
-          <div class="split-2-1" style="margin-bottom:18px;">
-            <div class="panel">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title">Immutable Security &amp; Operations Audit Trail</div>
-                  <div class="panel-sub">Requires <span class="mono">ADMIN</span> role · <span class="mono">GET /api/v1/audit-logs</span></div>
-                </div>
-                <div class="toolbar-group" style="flex:1 1 220px; justify-content:flex-end;">
-                  <input class="input filter-input-sm" id="auditActionFilter" placeholder="Filter action (e.g. LOGIN_SUCCESS)">
-                  <button class="btn btn-sm" id="refreshAuditBtn">Refresh</button>
-                </div>
-              </div>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Timestamp</th>
-                      <th>Action</th>
-                      <th>Resource</th>
-                      <th>IP</th>
-                      <th>Details</th>
-                    </tr>
-                  </thead>
-                  <tbody id="auditTableBody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title">Prometheus Metrics Snapshot</div>
-                  <div class="panel-sub">Live <span class="mono">/metrics</span> exposition</div>
-                </div>
-                <button class="btn btn-sm" id="refreshMetricsBtn">Refresh</button>
-              </div>
-              <pre class="mono" id="metricsPreviewBox" style="font-size:0.72rem; color:var(--text-secondary); background:var(--bg-surface); padding:12px; border-radius:8px; max-height:360px; overflow:auto; white-space:pre-wrap;"></pre>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
-  </div>
-
-  <!-- Mobile Bottom Navigation (Reference Row 5-6 Style with Center Coral Capture FAB) -->
-  <nav class="mobile-bottom-nav">
-    <button class="mobile-nav-btn active" data-view="overview">◈<span>Feed</span></button>
-    <button class="mobile-nav-btn" data-view="tasks">◫<span>Tasks</span></button>
-    <button class="mobile-nav-btn" data-view="capture" aria-label="Capture Studio">
-      <span class="mobile-fab-capture">+</span>
-    </button>
-    <button class="mobile-nav-btn" data-view="submissions">◳<span>Uploads</span></button>
-    <button class="mobile-nav-btn" id="mobileAuthTrigger">☺<span>Profile</span></button>
-  </nav>
-
-  <!-- REFERENCE-STYLE ONBOARDING & INTERESTS MODAL (Rows 1 & 3) -->
-  <div class="modal-backdrop" id="modal-onboarding">
-    <div class="modal-card">
-      <div class="panel-header" style="margin-bottom:8px;">
-        <div class="brand-emblem" style="width:32px; height:32px; border-radius:10px; font-size:0.85rem;">R</div>
-        <button class="btn btn-sm" data-close-modal="modal-onboarding">Skip</button>
+    <!-- 6-8. CREATE YOUR ACCOUNT (Row 2 Col 1-3) -->
+    <section class="screen" id="screen-signup">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-lets-in">←</button>
       </div>
-
-      <div id="onboardingSlidesWrap">
-        <div class="onboarding-slide" id="onbSlideContent"></div>
-        <div class="onboarding-dots" id="onbDotsRow"></div>
-        <div class="toolbar-group">
-          <button class="btn" style="flex:1;" id="onbSkipBtn">Skip</button>
-          <button class="btn btn-primary" style="flex:1;" id="onbNextBtn">Next</button>
-        </div>
-      </div>
-
-      <div id="onboardingInterestsWrap" class="hidden">
-        <h2 style="font-size:1.35rem; font-weight:800; margin-bottom:6px;">Choose Your Interest</h2>
-        <p class="panel-sub" style="margin-bottom:16px;">Select robotics manipulation domains to personalize your Task Marketplace feed.</p>
-        <div class="chip-bar" id="interestChipsGrid"></div>
-        <div class="toolbar-group" style="margin-top:16px;">
-          <button class="btn" style="flex:1;" id="interestSkipBtn">Skip</button>
-          <button class="btn btn-primary" style="flex:1;" id="interestContinueBtn">Continue</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- AUTH MODAL (Reference Row 1 Col 5 + Row 2 Style) -->
-  <div class="modal-backdrop" id="modal-auth">
-    <div class="modal-card">
-      <div class="panel-header">
-        <div>
-          <div style="font-size:1.35rem; font-weight:800;" id="authModalTitle">Login to your Account</div>
-          <div class="panel-sub">Secure Argon2id + JWT rotation session</div>
-        </div>
-        <button class="btn btn-sm" data-close-modal="modal-auth">✕</button>
-      </div>
-
-      <div class="chip-bar" style="margin-bottom:14px;">
-        <button class="chip active" id="tabLoginBtn">Sign In</button>
-        <button class="chip" id="tabRegisterBtn">Create Account</button>
-        <button class="chip hidden" id="tabProfileBtn">Fill Profile</button>
-      </div>
-
-      <form id="authForm">
-        <div class="form-row hidden" id="authFullNameGroup">
-          <label class="field-label" for="authFullName">Full Name</label>
-          <input class="input" id="authFullName" type="text" placeholder="Indrajit Kumar">
-        </div>
-        <div class="form-row">
-          <label class="field-label" for="authEmail">Email Address</label>
-          <input class="input" id="authEmail" type="email" required placeholder="contributor@robolens.ai">
-        </div>
-        <div class="form-row">
-          <label class="field-label" for="authPassword">Password (min 8 chars, letters + numbers)</label>
-          <input class="input" id="authPassword" type="password" required placeholder="••••••••••••">
-        </div>
-        <div class="form-row" style="display:flex; justify-content:space-between; align-items:center;">
-          <label class="coral-check">
-            <input type="checkbox" id="rememberMeCheck" checked>
-            <span>Remember me</span>
+      <div class="screen-pad">
+        <h1 class="hero-title-2line">Create your<br>Account</h1>
+        <form id="signupForm">
+          <div class="icon-input-wrap">
+            <span class="icon-input-left">✉</span>
+            <input class="dark-input" id="signupEmail" type="email" required placeholder="Email">
+          </div>
+          <div class="icon-input-wrap">
+            <span class="icon-input-left">🔒</span>
+            <input class="dark-input" id="signupPassword" type="password" required placeholder="Password (8+ chars, letters & digits)">
+            <button type="button" class="icon-input-right" data-toggle-pw="signupPassword">👁</button>
+          </div>
+          <label class="coral-checkbox-row">
+            <input type="checkbox" checked> Remember me
           </label>
-          <span style="font-size:0.75rem; color:var(--primary); font-weight:600;">JWT Rotation Active</span>
-        </div>
-        <button class="btn btn-primary" style="width:100%;" type="submit" id="authSubmitBtn">Sign in</button>
-      </form>
+          <button type="submit" class="btn-coral" id="signupSubmitBtn">Sign up</button>
+        </form>
 
-      <form id="profileForm" class="hidden">
-        <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
-          <div class="avatar-circle" id="profileAvatarPreview" style="width:54px; height:54px; font-size:1.1rem;">RL</div>
+        <div class="or-line" style="margin-top:24px;">or continue with</div>
+        <div class="mini-social-row">
+          <button class="mini-social-btn" data-quick-persona="contributor" title="Contributor">●</button>
+          <button class="mini-social-btn" data-quick-persona="reviewer" title="Reviewer">✓</button>
+          <button class="mini-social-btn" data-quick-persona="admin" title="Admin">⌘</button>
+        </div>
+
+        <div class="auth-bottom-link">
+          Already have an account? <button class="coral-link" data-go="screen-login">Sign in</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9-11. LOGIN TO YOUR ACCOUNT (Row 2 Col 4-5 & Row 3 Col 1) -->
+    <section class="screen" id="screen-login">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-lets-in">←</button>
+      </div>
+      <div class="screen-pad">
+        <h1 class="hero-title-2line">Login to your<br>Account</h1>
+        <form id="loginForm">
+          <div class="icon-input-wrap">
+            <span class="icon-input-left">✉</span>
+            <input class="dark-input" id="loginEmail" type="email" required value="contributor@robolens.ai" placeholder="Email">
+          </div>
+          <div class="icon-input-wrap">
+            <span class="icon-input-left">🔒</span>
+            <input class="dark-input" id="loginPassword" type="password" required value="ContributorPassword123!" placeholder="Password">
+            <button type="button" class="icon-input-right" data-toggle-pw="loginPassword">👁</button>
+          </div>
+          <label class="coral-checkbox-row">
+            <input type="checkbox" checked> Remember me
+          </label>
+          <button type="submit" class="btn-coral" id="loginSubmitBtn">Sign in</button>
+        </form>
+
+        <div style="text-align:center; margin-top:18px;">
+          <button class="coral-link" id="openForgotBtn" style="font-size:0.86rem;">Forgot the password?</button>
+        </div>
+
+        <div class="or-line" style="margin-top:22px;">or continue with</div>
+        <div class="mini-social-row">
+          <button class="mini-social-btn" data-quick-persona="contributor" title="Contributor">●</button>
+          <button class="mini-social-btn" data-quick-persona="reviewer" title="Reviewer">✓</button>
+          <button class="mini-social-btn" data-quick-persona="admin" title="Admin">⌘</button>
+        </div>
+
+        <div class="auth-bottom-link">
+          Don't have an account? <button class="coral-link" data-go="screen-signup">Sign up</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. CHOOSE YOUR INTEREST (Row 3 Col 2) -->
+    <section class="screen" id="screen-interests">
+      <div class="nav-header">
+        <button class="back-btn" id="interestBackBtn">←</button>
+        <div class="nav-header-title">Choose Your Interest</div>
+      </div>
+      <div class="screen-pad">
+        <p class="sub-copy">Choose your robotics interests and get the best task recommendations.</p>
+        <div class="interest-grid" id="interestGrid"></div>
+        <div class="dual-btn-row">
+          <button class="btn-secondary" id="interestSkipBtn">Skip</button>
+          <button class="btn-coral" id="interestContinueBtn">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13. TELL US ABOUT YOURSELF (Row 3 Col 3) -->
+    <section class="screen" id="screen-about-you">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-interests">←</button>
+        <div class="nav-header-title">Tell Us About Yourself</div>
+      </div>
+      <div class="screen-pad">
+        <p class="sub-copy">Choose your primary ROBOLENS focus for tailored workflows.</p>
+        <div class="circle-choice-stack">
+          <button class="circle-choice-btn active" data-role-choice="Contributor">
+            <span style="font-size:2.4rem;">🎥</span>
+            <span style="font-size:1.05rem; font-weight:800;">Contributor</span>
+          </button>
+          <button class="circle-choice-btn" data-role-choice="Researcher">
+            <span style="font-size:2.4rem;">🤖</span>
+            <span style="font-size:1.05rem; font-weight:800;">Researcher</span>
+          </button>
+        </div>
+        <div class="dual-btn-row">
+          <button class="btn-secondary" data-go="screen-birthday">Skip</button>
+          <button class="btn-coral" id="aboutContinueBtn">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14. WHEN IS YOUR BIRTHDAY? (Row 3 Col 4) -->
+    <section class="screen" id="screen-birthday">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-about-you">←</button>
+        <div class="nav-header-title">When is Your Birthday?</div>
+      </div>
+      <div class="screen-pad">
+        <p class="sub-copy">Your birthday will not be shown to the public. Used for 18+ consent verification.</p>
+        <div style="display:flex; justify-content:center; margin:16px 0;">
+          <svg width="136" height="122" viewBox="0 0 160 140" fill="none">
+            <ellipse cx="80" cy="116" rx="58" ry="12" fill="#2A2E39"/>
+            <rect x="34" y="68" width="92" height="44" rx="14" fill="#FF4D67"/>
+            <path d="M34 80c12 10 24-6 36 4s24-10 36 0 16-4 20-4v-12H34v12z" fill="#FFE4E8"/>
+            <rect x="60" y="42" width="8" height="26" rx="4" fill="#FFC107"/>
+            <rect x="76" y="38" width="8" height="30" rx="4" fill="#FFC107"/>
+            <rect x="92" y="42" width="8" height="26" rx="4" fill="#FFC107"/>
+            <circle cx="64" cy="36" r="5" fill="#FF637A"/>
+            <circle cx="80" cy="32" r="5" fill="#FF637A"/>
+            <circle cx="96" cy="36" r="5" fill="#FF637A"/>
+          </svg>
+        </div>
+
+        <div class="icon-input-wrap" style="margin-bottom:8px;">
+          <input class="dark-input no-left-icon" id="birthdayPreviewInput" readonly value="Dec 27, 1998">
+          <span class="icon-input-right" style="pointer-events:none;">📅</span>
+        </div>
+
+        <div class="wheel-picker-grid">
+          <div class="wheel-highlight"></div>
+          <div class="wheel-col" id="wheelMonth"></div>
+          <div class="wheel-col" id="wheelDay"></div>
+          <div class="wheel-col" id="wheelYear"></div>
+        </div>
+
+        <div class="dual-btn-row">
+          <button class="btn-secondary" data-go="screen-fill-profile">Skip</button>
+          <button class="btn-coral" id="birthdayContinueBtn">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15-16. FILL YOUR PROFILE (Row 3 Col 5 & Row 4 Col 1) -->
+    <section class="screen" id="screen-fill-profile">
+      <div class="nav-header">
+        <button class="back-btn" id="profileBackBtn">←</button>
+        <div class="nav-header-title">Fill Your Profile</div>
+      </div>
+      <div class="screen-pad">
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar-circle" id="fillAvatarCircle">R</div>
+          <label class="avatar-edit-badge" title="Upload photo">
+            ✎
+            <input type="file" id="avatarFileInput" accept="image/*" class="hidden">
+          </label>
+        </div>
+
+        <div class="icon-input-wrap">
+          <input class="dark-input no-left-icon" id="profFullName" placeholder="Full Name">
+        </div>
+        <div class="icon-input-wrap">
+          <input class="dark-input no-left-icon" id="profNickname" placeholder="Nickname">
+        </div>
+        <div class="icon-input-wrap">
+          <input class="dark-input no-left-icon" id="profEmail" type="email" placeholder="Email">
+          <span class="icon-input-right" style="pointer-events:none;">✉</span>
+        </div>
+        <div class="icon-input-wrap">
+          <input class="dark-input no-left-icon" id="profPhone" type="tel" placeholder="+91 Phone Number">
+        </div>
+        <div class="icon-input-wrap">
+          <input class="dark-input no-left-icon" id="profCountry" value="India" placeholder="Country / Region">
+        </div>
+
+        <div class="dual-btn-row">
+          <button class="btn-secondary" id="profileSkipBtn">Skip</button>
+          <button class="btn-coral" id="profileSaveBtn">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17. CREATE NEW PIN (Row 4 Col 2) -->
+    <section class="screen" id="screen-create-pin">
+      <div class="nav-header">
+        <button class="back-btn" id="pinBackBtn">←</button>
+        <div class="nav-header-title">Create New PIN</div>
+      </div>
+      <div class="screen-pad">
+        <p class="sub-copy" style="text-align:center; margin-top:10px;">Add a PIN number to make your account more secure.</p>
+        <div class="code-boxes-row" id="pinBoxesRow">
+          <div class="code-box active"></div>
+          <div class="code-box"></div>
+          <div class="code-box"></div>
+          <div class="code-box"></div>
+        </div>
+        <div style="margin-top:auto;">
+          <button class="btn-coral" id="pinContinueBtn">Continue</button>
+        </div>
+        <div class="num-keypad" data-keypad="pin"></div>
+      </div>
+    </section>
+
+    <!-- 18. SET YOUR FINGERPRINT (Row 4 Col 3-4) -->
+    <section class="screen" id="screen-fingerprint">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-create-pin">←</button>
+        <div class="nav-header-title">Set Your Fingerprint</div>
+      </div>
+      <div class="screen-pad">
+        <p class="sub-copy" style="text-align:center; margin-top:8px;">Add a fingerprint to make your account more secure.</p>
+        <div style="flex:1; display:flex; align-items:center; justify-content:center;">
+          <button id="fingerprintTapBtn" style="background:none; border:none; cursor:pointer;">
+            <svg width="180" height="180" viewBox="0 0 120 120" fill="none" stroke="#FF4D67" stroke-width="3.6" stroke-linecap="round">
+              <path d="M60 18c-22 0-38 16-38 38"/>
+              <path d="M60 18c22 0 38 16 38 38 0 16-4 28-8 38"/>
+              <path d="M32 56c0-16 12-28 28-28s28 12 28 28c0 14-3 24-7 34"/>
+              <path d="M42 56c0-10 8-18 18-18s18 8 18 18c0 12-3 22-7 32"/>
+              <path d="M52 56c0-4 4-8 8-8s8 4 8 8c0 12-3 24-7 34"/>
+              <path d="M60 56c0 14-4 26-8 36"/>
+              <path d="M42 74c-2 8-4 14-6 18"/>
+            </svg>
+          </button>
+        </div>
+        <p class="sub-copy" style="text-align:center; margin-bottom:14px;">Please put your finger on the fingerprint scanner to get started.</p>
+        <div class="dual-btn-row" style="margin-top:0;">
+          <button class="btn-secondary" id="fpSkipBtn">Skip</button>
+          <button class="btn-coral" id="fpContinueBtn">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 20. FORGOT PASSWORD - METHOD (Row 4 Col 5) -->
+    <section class="screen" id="screen-forgot-method">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-login">←</button>
+        <div class="nav-header-title">Forgot Password</div>
+      </div>
+      <div class="screen-pad">
+        <div style="display:flex; justify-content:center; margin:8px 0 16px 0;">
+          <svg width="160" height="130" viewBox="0 0 200 160" fill="none">
+            <circle cx="100" cy="80" r="62" fill="#1F222A"/>
+            <rect x="64" y="46" width="72" height="72" rx="18" fill="#181A20" stroke="#FF4D67" stroke-width="2.5"/>
+            <circle cx="100" cy="82" r="14" fill="#FF4D67"/>
+          </svg>
+        </div>
+        <p class="sub-copy" style="margin-bottom:14px;">Select which contact details should we use to reset your password</p>
+
+        <div class="icon-input-wrap">
+          <span class="icon-input-left">✉</span>
+          <input class="dark-input" id="forgotEmailInput" type="email" placeholder="Account Email">
+        </div>
+
+        <button class="recovery-card" data-recovery-channel="sms">
+          <div class="recovery-icon-circle">💬</div>
           <div>
-            <div style="font-weight:700;" id="profileEmailReadout">—</div>
-            <span class="role-pill" id="profileRoleReadout">CONTRIBUTOR</span>
+            <div style="font-size:0.78rem; color:var(--text-muted);">via SMS:</div>
+            <div style="font-size:0.95rem; font-weight:700;">+91 ••• ••• 9042</div>
+          </div>
+        </button>
+
+        <button class="recovery-card active" data-recovery-channel="email">
+          <div class="recovery-icon-circle">✉</div>
+          <div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">via Email:</div>
+            <div style="font-size:0.95rem; font-weight:700;" id="forgotEmailCardReadout">contributor@robolens.ai</div>
+          </div>
+        </button>
+
+        <div style="margin-top:auto;">
+          <button class="btn-coral" id="forgotContinueBtn">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21-22. FORGOT PASSWORD - OTP VERIFY (Row 5 Col 1-2) -->
+    <section class="screen" id="screen-forgot-otp">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-forgot-method">←</button>
+        <div class="nav-header-title">Forgot Password</div>
+      </div>
+      <div class="screen-pad">
+        <p class="sub-copy" style="text-align:center; margin-top:14px;" id="otpSentLabel">Code has been sent to your email</p>
+        <div id="otpDevBadge" class="hidden" style="text-align:center; margin-top:8px;">
+          <span class="status-pill status-processing" id="otpDevCodeText">DEV OTP: 0000</span>
+        </div>
+
+        <div class="code-boxes-row" id="otpBoxesRow">
+          <div class="code-box active"></div>
+          <div class="code-box"></div>
+          <div class="code-box"></div>
+          <div class="code-box"></div>
+        </div>
+
+        <div style="text-align:center; font-size:0.86rem; color:var(--text-sec);">
+          Resend code in <button class="coral-link" id="otpResendBtn">55 s</button>
+        </div>
+
+        <div style="margin-top:auto;">
+          <button class="btn-coral" id="otpVerifyBtn">Verify</button>
+        </div>
+        <div class="num-keypad" data-keypad="otp"></div>
+      </div>
+    </section>
+
+    <!-- 23. CREATE NEW PASSWORD (Row 5 Col 3) -->
+    <section class="screen" id="screen-new-password">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-forgot-otp">←</button>
+        <div class="nav-header-title">Create New Password</div>
+      </div>
+      <div class="screen-pad">
+        <div style="display:flex; justify-content:center; margin:10px 0 18px 0;">
+          <svg width="150" height="130" viewBox="0 0 180 150" fill="none">
+            <circle cx="90" cy="75" r="58" fill="#1F222A"/>
+            <rect x="64" y="34" width="52" height="84" rx="12" fill="#181A20" stroke="#35383F" stroke-width="2"/>
+            <circle cx="90" cy="74" r="18" fill="#FF4D67"/>
+            <path d="M83 74l5 5 10-10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div style="font-size:0.95rem; font-weight:700; margin-bottom:14px;">Create Your New Password</div>
+
+        <div class="icon-input-wrap">
+          <span class="icon-input-left">🔒</span>
+          <input class="dark-input" id="newPassInput" type="password" placeholder="New Password">
+          <button type="button" class="icon-input-right" data-toggle-pw="newPassInput">👁</button>
+        </div>
+        <div class="icon-input-wrap">
+          <span class="icon-input-left">🔒</span>
+          <input class="dark-input" id="confirmPassInput" type="password" placeholder="Confirm Password">
+          <button type="button" class="icon-input-right" data-toggle-pw="confirmPassInput">👁</button>
+        </div>
+
+        <label class="coral-checkbox-row">
+          <input type="checkbox" checked> Remember me
+        </label>
+
+        <div style="margin-top:auto;">
+          <button class="btn-coral" id="resetPassContinueBtn">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 25-30. MAIN APP SHELL (Home Vertical Feed + Discover + Capture + Inbox + Profile) -->
+    <div class="app-tabs-shell" id="app-main">
+      <div class="tab-body">
+        <!-- TAB 1: HOME VERTICAL REELS FEED (TikTok-Style + Robot Motion Capture) -->
+        <section class="tab-pane active" id="tab-home">
+          <div class="feed-full" id="feedTouchArea">
+            <video id="feedVideoEl" class="feed-video" autoplay loop muted playsinline preload="auto"></video>
+            <canvas class="feed-canvas hidden" id="feedCanvas"></canvas>
+            <div class="feed-scrim"></div>
+            <div class="feed-heart-burst" id="feedHeartBurst">♥</div>
+            <div class="feed-play-badge hidden" id="feedPlayBadge">▶</div>
+
+            <div class="feed-top-overlay">
+              <div class="feed-top-tabs">
+                <button class="feed-top-tab" data-feed-filter="following">Following</button>
+                <button class="feed-top-tab active" data-feed-filter="for_you">For You</button>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="back-btn" id="feedMuteBtn" title="Toggle Sound" style="width:36px; height:36px; font-size:0.95rem; background:rgba(24,26,32,0.65);">🔇</button>
+                <button class="back-btn" id="feedSearchBtn" title="Search Reels" style="width:36px; height:36px; font-size:0.95rem; background:rgba(24,26,32,0.65);">🔍</button>
+              </div>
+            </div>
+
+            <div class="feed-bottom-overlay">
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:9px; margin-bottom:8px;">
+                  <button type="button" id="feedCreatorBtn" style="background:none; border:none; padding:0; display:flex; align-items:center; gap:9px; cursor:pointer; color:#fff; text-align:left;">
+                    <div class="profile-avatar-circle" id="feedCreatorAvatar" style="width:36px; height:36px; font-size:0.88rem; border-color:var(--coral);">R</div>
+                    <div>
+                      <div style="font-weight:800; font-size:0.94rem;" id="feedCreatorName">@robolens_lab</div>
+                      <div style="font-size:0.72rem; color:var(--text-sec);" id="feedTaskCat">Tabletop Manipulation</div>
+                    </div>
+                  </button>
+                  <button type="button" class="follow-mini-btn" id="feedFollowBtn">+ Follow</button>
+                </div>
+                <div style="font-size:0.86rem; color:#fff; line-height:1.38; margin-bottom:6px;" id="feedEpisodeDesc">Tabletop cup pick &amp; place arc — clean wrist trajectory for robot imitation!</div>
+                <div style="font-size:0.74rem; color:var(--coral-bright); font-weight:700; margin-bottom:8px;" id="feedHashtags">#robotics #manipulation #physicalai</div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <button type="button" class="motion-chip-btn" id="feedMotionChip">🤖 <span id="feedMotionBadgeTxt">92% Robot Ready</span></button>
+                  <span style="font-size:0.72rem; color:var(--text-sec); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;" id="feedMusicLabel">🎵 RoboBeats</span>
+                </div>
+              </div>
+
+              <div class="feed-rail">
+                <button class="rail-item" id="railLikeBtn">
+                  <span class="rail-circle">♥</span>
+                  <span id="railLikeTxt">248</span>
+                </button>
+                <button class="rail-item" id="railCommentBtn">
+                  <span class="rail-circle">💬</span>
+                  <span id="railCommentTxt">0</span>
+                </button>
+                <button class="rail-item" id="railSaveBtn">
+                  <span class="rail-circle">🔖</span>
+                  <span id="railSaveTxt">0</span>
+                </button>
+                <button class="rail-item" id="railMotionBtn" title="Robot Motion Data">
+                  <span class="rail-circle">🤖</span>
+                  <span id="railMotionTxt">Motion</span>
+                </button>
+                <button class="rail-item" id="railSendBtn">
+                  <span class="rail-circle">↗</span>
+                  <span id="railShareTxt">Share</span>
+                </button>
+                <button class="rail-item" id="railReportBtn">
+                  <span class="rail-circle">⚑</span>
+                  <span>Report</span>
+                </button>
+                <button class="rail-item" id="feedNextBtn" title="Next Reel">
+                  <span class="rail-circle" style="width:36px; height:36px; font-size:0.95rem;">↓</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DISCOVER REELS & MOTION CATEGORIES -->
+        <section class="tab-pane" id="tab-discover">
+          <div class="nav-header" style="justify-content:space-between;">
+            <div class="nav-header-title">Discover Reels</div>
+            <button class="back-btn" id="discoverRefreshBtn">↻</button>
+          </div>
+          <div class="screen-pad" style="padding-top:8px;">
+            <div class="icon-input-wrap" style="margin-bottom:12px;">
+              <span class="icon-input-left">🔍</span>
+              <input class="dark-input" id="discoverSearchInput" placeholder="Search reels, #hashtags, or actions...">
+            </div>
+            <div class="interest-grid" id="discoverFilterPills" style="margin-top:0; margin-bottom:16px;"></div>
+            <div id="discoverTaskList" class="reel-grid-2"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: INBOX (ACTIVITY, MOTION ALERTS & SUBMISSIONS) -->
+        <section class="tab-pane" id="tab-inbox">
+          <div class="nav-header" style="justify-content:space-between;">
+            <div class="nav-header-title">Inbox &amp; Activity</div>
+            <button class="back-btn" id="inboxRefreshBtn">↻</button>
+          </div>
+          <div class="screen-pad" style="padding-top:8px;">
+            <div class="interest-grid" id="inboxModePills" style="margin-top:0; margin-bottom:16px;">
+              <button class="interest-pill active" data-inbox-mode="activity">Activity</button>
+              <button class="interest-pill" data-inbox-mode="mine">My Submissions</button>
+              <button class="interest-pill" data-inbox-mode="review">QA Queue</button>
+            </div>
+            <div id="inboxListContainer"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: PROFILE (REELS GRID, FOLLOWERS, SAVED, LIKED & ROBOT EXPORTS) -->
+        <section class="tab-pane" id="tab-profile">
+          <div class="nav-header" style="justify-content:space-between;">
+            <div class="nav-header-title" id="meUsernameTop">@creator</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="back-btn" id="meSettingsOpenBtn" title="Settings" style="width:36px; height:36px;">⚙</button>
+              <button class="coral-link" id="profileLogoutBtn" style="font-size:0.84rem;">Log out</button>
+            </div>
+          </div>
+          <div class="screen-pad" style="padding-top:6px;">
+            <div style="text-align:center; margin-bottom:14px;">
+              <div class="profile-avatar-circle" id="meAvatarCircle" style="width:82px; height:82px; margin:0 auto 10px auto;">R</div>
+              <div style="font-size:1.1rem; font-weight:800;" id="meFullName">Contributor</div>
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;" id="meEmailRole">contributor@robolens.ai</div>
+              <div style="font-size:0.78rem; color:var(--text-sec); margin-top:6px;" id="meBioText">Physical AI Creator · Every Action Teaches AI</div>
+            </div>
+
+            <div class="profile-stats-row">
+              <div><div class="stat-num" id="meFollowingStat">0</div><div class="stat-lbl">Following</div></div>
+              <div><div class="stat-num" id="meFollowersStat">0</div><div class="stat-lbl">Followers</div></div>
+              <div><div class="stat-num" id="meLikesStat">0</div><div class="stat-lbl">Likes</div></div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+              <button class="btn-secondary" id="meEditProfileBtn" style="height:40px; font-size:0.8rem;">✎ Edit Profile</button>
+              <button class="btn-coral" id="meExportMotionBtn" style="height:40px; font-size:0.8rem;">🤖 Robot Dataset</button>
+            </div>
+
+            <div class="interest-grid" id="profileReelsTabs" style="margin-top:0; margin-bottom:12px;">
+              <button class="interest-pill active" data-profile-tab="posts">My Reels</button>
+              <button class="interest-pill" data-profile-tab="saved">Saved</button>
+              <button class="interest-pill" data-profile-tab="liked">Liked</button>
+            </div>
+            <div id="meReelsGrid" class="reel-grid-3" style="margin-bottom:16px;"></div>
+
+            <div class="m-card hidden" id="meSettingsCard" style="padding:6px 14px;">
+              <button class="social-card-btn" id="meEditInterestsBtn" style="border:none; justify-content:space-between; margin:0;">
+                <span>✦ Robotics Interests</span><span style="color:var(--text-muted);">›</span>
+              </button>
+              <button class="social-card-btn" id="meEditPinBtn" style="border:none; border-top:1px solid var(--border); border-radius:0; justify-content:space-between; margin:0;">
+                <span>🔒 Security PIN</span><span style="color:var(--text-muted);">›</span>
+              </button>
+              <button class="social-card-btn" id="meDatasetsBtn" style="border:none; border-top:1px solid var(--border); border-radius:0; justify-content:space-between; margin:0;">
+                <span>📦 Enterprise Exports</span><span style="color:var(--text-muted);">›</span>
+              </button>
+              <button class="social-card-btn" id="meReplayTourBtn" style="border:none; border-top:1px solid var(--border); border-radius:0; justify-content:space-between; margin:0;">
+                <span>▶ Replay Onboarding</span><span style="color:var(--text-muted);">›</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Navigation Bar (Row 5-6 Exact Style) -->
+      <nav class="mobile-tabbar">
+        <button class="tab-btn active" data-tab="home"><img src="/static/nav-home.png" alt="Home" class="nav-tab-img"><span>Home</span></button>
+        <button class="tab-btn" data-tab="discover"><img src="/static/nav-discover.png" alt="Discover" class="nav-tab-img"><span>Discover</span></button>
+        <button class="tab-fab-plus" id="fabCaptureBtn" title="Record Demonstration">+</button>
+        <button class="tab-btn" data-tab="inbox"><img src="/static/nav-inbox.png" alt="Inbox" class="nav-tab-img"><span>Inbox</span></button>
+        <button class="tab-btn" data-tab="profile"><img src="/static/nav-profile.png" alt="Profile" class="nav-tab-img"><span>Profile</span></button>
+      </nav>
+    </div>
+
+    <!-- TASK DETAIL SCREEN -->
+    <section class="screen" id="screen-task-detail">
+      <div class="nav-header">
+        <button class="back-btn" id="taskDetailBackBtn">←</button>
+        <div class="nav-header-title">Task Guidelines</div>
+      </div>
+      <div class="screen-pad">
+        <div class="m-card">
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <span class="status-pill status-processing" id="tdCategory">CATEGORY</span>
+            <span style="color:var(--emerald); font-weight:800;" id="tdReward">₹150</span>
+          </div>
+          <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:8px;" id="tdTitle">Task Title</h2>
+          <p class="sub-copy" id="tdDesc"></p>
+          <div style="margin-top:12px; font-size:0.8rem; color:var(--coral-bright); font-weight:700;" id="tdMeta">Duration: 8–35s</div>
+        </div>
+        <div class="m-card" style="flex:1; overflow-y:auto;">
+          <div style="font-weight:700; margin-bottom:8px;">Instructions</div>
+          <pre id="tdInstructions" style="white-space:pre-wrap; font-family:inherit; font-size:0.84rem; color:var(--text-sec); line-height:1.5;"></pre>
+        </div>
+        <button class="btn-coral" id="tdStartCamBtn">Start Camera Recording</button>
+      </div>
+    </section>
+
+    <!-- CAMERA CAPTURE SCREEN -->
+    <section class="screen" id="screen-capture">
+      <div class="cam-stage">
+        <video id="camVideoEl" autoplay muted playsinline></video>
+        <canvas id="camCanvasEl" class="hidden"></canvas>
+
+        <div style="position:relative; z-index:4; display:flex; justify-content:space-between; align-items:center;">
+          <button class="back-btn" id="camCloseBtn" style="background:rgba(24,26,32,0.7);">✕</button>
+          <div class="status-pill status-processing" id="camTimerBadge" style="background:rgba(24,26,32,0.85);">00:00</div>
+          <label class="back-btn" style="background:rgba(24,26,32,0.7); font-size:0.95rem;" title="Pick video file">
+            📁
+            <input type="file" id="camFilePicker" accept="video/mp4,video/webm,video/quicktime" class="hidden">
+          </label>
+        </div>
+
+        <div class="cam-reticle"></div>
+
+        <div style="position:relative; z-index:4; display:flex; flex-direction:column; align-items:center; gap:12px; padding-bottom:12px;">
+          <div style="font-size:0.85rem; font-weight:700;" id="camTaskLabel">Tabletop Cup Pick &amp; Place</div>
+          <button class="shutter-ring" id="camShutterBtn"><div class="shutter-core"></div></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIDEO PREVIEW + REEL POST COMPOSER SCREEN -->
+    <section class="screen" id="screen-video-preview">
+      <div class="nav-header">
+        <button class="back-btn" data-go="screen-capture">←</button>
+        <div class="nav-header-title">Post Reel</div>
+      </div>
+      <div class="screen-pad" style="padding-top:6px;">
+        <div class="m-card" style="padding:10px; margin-bottom:12px;">
+          <video id="previewVideoEl" controls loop playsinline muted style="width:100%; max-height:220px; border-radius:14px; background:#0b0d12; object-fit:contain;"></video>
+          <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-sec); margin-top:8px;">
+            <span id="previewDurationTxt">Recording ready</span>
+            <span id="previewHashTxt">SHA-256: —</span>
           </div>
         </div>
-        <div class="form-row">
-          <label class="field-label" for="profileFullNameInput">Display Name</label>
-          <input class="input" id="profileFullNameInput" type="text" placeholder="Your full name">
+        <div class="icon-input-wrap" style="margin-bottom:10px;">
+          <input class="dark-input no-left-icon" id="reelCaptionInput" placeholder="Describe your action (e.g. Pouring coffee cleanly)..." style="height:46px;">
         </div>
-        <div class="toolbar-group">
-          <button class="btn btn-primary" style="flex:1;" type="submit">Save Profile</button>
-          <button class="btn btn-danger" type="button" id="modalLogoutBtn">Sign Out</button>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input class="dark-input no-left-icon" id="reelTagsInput" placeholder="#robotics #pickplace" value="#robotics #motion" style="height:44px; flex:1;">
+          <select class="dark-input no-left-icon" id="reelMotionCategory" style="height:44px; flex:1;">
+            <option value="tabletop_manipulation">Tabletop Pick &amp; Place</option>
+            <option value="household_manipulation">Household Action</option>
+            <option value="precision_assembly">Precision Assembly</option>
+            <option value="kitchen_cooking">Kitchen / Pouring</option>
+            <option value="human_locomotion">Walking / Motion</option>
+          </select>
         </div>
-      </form>
+        <label class="coral-checkbox-row" style="justify-content:flex-start; background:var(--bg-card); padding:12px; border-radius:14px; margin-bottom:10px;">
+          <input type="checkbox" id="reelCaptureMotionCheck" checked>
+          <span style="font-size:0.78rem; color:var(--text-sec);">Extract body &amp; hand movement trajectory for Robot Training (OpenCV/MediaPipe)</span>
+        </label>
+        <label class="coral-checkbox-row" style="justify-content:flex-start; background:var(--bg-card); padding:12px; border-radius:14px; margin-bottom:14px;">
+          <input type="checkbox" id="previewConsentCheck" checked>
+          <span style="font-size:0.76rem; color:var(--text-sec);">I grant license for public Reel &amp; ROBOLENS Physical AI training.</span>
+        </label>
+        <div class="dual-btn-row" style="margin-top:0;">
+          <button class="btn-secondary" data-go="screen-capture">Retake</button>
+          <button class="btn-coral" id="previewUploadBtn">Post Reel</button>
+        </div>
+      </div>
+    </section>
 
-      <div id="personaQuickFillWrap">
-        <div class="or-divider">or continue with seeded role</div>
-        <div class="grid-2" style="gap:8px;">
-          <button class="social-pill-btn" type="button" data-demo-role="contributor">Contributor</button>
-          <button class="social-pill-btn" type="button" data-demo-role="reviewer">QA Reviewer</button>
-          <button class="social-pill-btn" type="button" data-demo-role="enterprise">Enterprise Lab</button>
-          <button class="social-pill-btn" type="button" data-demo-role="admin">Platform Admin</button>
+    <!-- 30. REPORT SCREEN (Row 6 Col 5) -->
+    <section class="screen" id="screen-report">
+      <div class="nav-header">
+        <button class="back-btn" id="reportBackBtn">←</button>
+        <div class="nav-header-title">Report</div>
+      </div>
+      <div class="screen-pad">
+        <div style="font-weight:700; margin-bottom:8px;">Select a reason</div>
+        <div style="flex:1; overflow-y:auto;" id="reportRadioList">
+          <label class="radio-reason"><input type="radio" name="reportReason" value="Occluded hand or target object" checked> Occluded hand or target object</label>
+          <label class="radio-reason"><input type="radio" name="reportReason" value="Motion blur or poor lighting"> Motion blur or poor lighting</label>
+          <label class="radio-reason"><input type="radio" name="reportReason" value="Incomplete grasp or placement"> Incomplete grasp or placement</label>
+          <label class="radio-reason"><input type="radio" name="reportReason" value="Out-of-frame camera angle"> Out-of-frame camera angle</label>
+          <label class="radio-reason"><input type="radio" name="reportReason" value="Privacy / PII visible in frame"> Privacy / PII visible in frame</label>
+          <label class="radio-reason"><input type="radio" name="reportReason" value="Corrupted or frozen video"> Corrupted or frozen video</label>
+          <label class="radio-reason"><input type="radio" name="reportReason" value="Other quality issue"> Other</label>
+        </div>
+        <div class="dual-btn-row">
+          <button class="btn-secondary" id="reportCancelBtn">Cancel</button>
+          <button class="btn-coral" id="reportSubmitBtn">Submit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL: CONGRATULATIONS! (Row 4 Col 4 & Row 5 Col 4) -->
+    <div class="sheet-backdrop center" id="sheet-congrats">
+      <div class="sheet-card">
+        <div style="width:96px; height:96px; border-radius:50%; background:var(--coral-soft); margin:0 auto 20px auto; display:flex; align-items:center; justify-content:center;">
+          <div style="width:62px; height:62px; border-radius:50%; background:var(--coral); display:flex; align-items:center; justify-content:center; font-size:1.7rem;">👤</div>
+        </div>
+        <div style="font-size:1.45rem; font-weight:800; color:var(--coral); margin-bottom:10px;">Congratulations!</div>
+        <p class="sub-copy" id="congratsMessage" style="margin-bottom:22px;">Your account is ready to use. You will be redirected to the Home page in a few seconds.</p>
+        <svg class="coral-spinner" style="margin:0 auto;" viewBox="0 0 50 50">
+          <circle cx="25" cy="7" r="4.2" fill="#FF4D67"/>
+          <circle cx="37.7" cy="12.3" r="3.8" fill="#FF4D67" opacity="0.85"/>
+          <circle cx="43" cy="25" r="3.4" fill="#FF4D67" opacity="0.65"/>
+          <circle cx="37.7" cy="37.7" r="3" fill="#FF4D67" opacity="0.45"/>
+          <circle cx="25" cy="43" r="2.6" fill="#FF4D67" opacity="0.25"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- BOTTOM SHEET: COMMENTS / ANNOTATIONS (Row 6 Col 3-4) -->
+    <div class="sheet-backdrop" id="sheet-comments">
+      <div class="sheet-card">
+        <div class="sheet-handle"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="font-weight:800; font-size:1rem;" id="commentsSheetTitle">Annotations &amp; Feedback</div>
+          <button class="back-btn" data-close-sheet="sheet-comments">✕</button>
+        </div>
+        <div id="commentsSheetList" style="max-height:240px; overflow-y:auto; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input class="dark-input no-left-icon" id="commentInput" placeholder="Add action note..." style="height:46px; border-radius:999px;">
+          <button class="btn-coral" id="commentSendBtn" style="width:46px; height:46px; flex-shrink:0;">➤</button>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- BOTTOM SHEET: ANNOTATIONS DRAWER (Matching Row 6 Col 3-4 Comments Sheet) -->
-  <div class="modal-backdrop sheet-mode" id="modal-sheet-annotations">
-    <div class="modal-card">
-      <div class="sheet-handle"></div>
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">Action Segments &amp; Provenance</div>
-          <div class="panel-sub" id="sheetAnnoSub">AI_GENERATED vs HUMAN_VERIFIED intervals</div>
+    <!-- BOTTOM SHEET: SEND TO / SHARE REEL -->
+    <div class="sheet-backdrop" id="sheet-sendto">
+      <div class="sheet-card">
+        <div class="sheet-handle"></div>
+        <div style="text-align:center; font-weight:800; font-size:1.05rem;">Share Reel &amp; Export</div>
+        <div class="send-grid">
+          <button class="send-tile" data-send-action="Copy Link"><span class="send-icon" style="background:rgba(16,185,129,0.18); color:#34D399;">🔗</span>Copy Link</button>
+          <button class="send-tile" data-send-action="WhatsApp"><span class="send-icon" style="background:rgba(34,197,94,0.18); color:#4ADE80;">💬</span>WhatsApp</button>
+          <button class="send-tile" data-send-action="Download Video"><span class="send-icon" style="background:rgba(59,130,246,0.18); color:#60A5FA;">⬇</span>Download</button>
+          <button class="send-tile" data-send-action="Robot Motion"><span class="send-icon" style="background:rgba(255,77,103,0.18); color:#FF4D67;">🤖</span>Motion JSON</button>
         </div>
-        <button class="btn btn-sm" data-close-modal="modal-sheet-annotations">✕</button>
-      </div>
-      <div class="timeline-track" id="sheetAnnoTimeline"></div>
-      <div id="sheetAnnoList" style="max-height:280px; overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <!-- BOTTOM SHEET: EXPORT / SHARE TO (Matching Row 6 Col 2 Send To Sheet) -->
-  <div class="modal-backdrop sheet-mode" id="modal-sheet-export">
-    <div class="modal-card">
-      <div class="sheet-handle"></div>
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">Export &amp; Share Episode</div>
-          <div class="panel-sub">Select robotics dataset format or copy API endpoint</div>
-        </div>
-        <button class="btn btn-sm" data-close-modal="modal-sheet-export">✕</button>
-      </div>
-      <div class="grid-2" style="gap:10px; margin-bottom:14px;">
-        <button class="btn" data-quick-jump-export="datasets">📦 LeRobot Archive</button>
-        <button class="btn" data-quick-jump-export="datasets">🧪 RLDS Trajectory</button>
-        <button class="btn" data-quick-jump-export="datasets">📄 JSON Provenance</button>
-        <button class="btn" id="btnCopyApiUrl">🔗 Copy API URL</button>
-      </div>
-      <button class="btn btn-primary" style="width:100%;" data-close-modal="modal-sheet-export">Done</button>
-    </div>
-  </div>
-
-  <!-- BOTTOM SHEET: QUALITY FLAG / REPORT (Matching Row 6 Col 5 Report Sheet) -->
-  <div class="modal-backdrop sheet-mode" id="modal-sheet-flag">
-    <div class="modal-card">
-      <div class="sheet-handle"></div>
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">Quality Flag / Report Episode</div>
-          <div class="panel-sub">Select a reason to route episode for human QA inspection</div>
-        </div>
-        <button class="btn btn-sm" data-close-modal="modal-sheet-flag">✕</button>
-      </div>
-      <form id="flagEpisodeForm">
-        <label class="radio-row"><input type="radio" name="flagReason" value="Occluded hand or target object" checked> Occluded hand or target object</label>
-        <label class="radio-row"><input type="radio" name="flagReason" value="Motion blur or poor lighting"> Motion blur or poor lighting</label>
-        <label class="radio-row"><input type="radio" name="flagReason" value="Incomplete grasp / placement"> Incomplete grasp / placement</label>
-        <label class="radio-row"><input type="radio" name="flagReason" value="Privacy / PII visible in frame"> Privacy / PII visible in frame</label>
-        <label class="radio-row"><input type="radio" name="flagReason" value="Other technical issue"> Other technical issue</label>
-        <div class="toolbar-group" style="margin-top:16px;">
-          <button class="btn" style="flex:1;" type="button" data-close-modal="modal-sheet-flag">Cancel</button>
-          <button class="btn btn-primary" style="flex:1;" type="submit">Submit</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- TASK DETAIL MODAL -->
-  <div class="modal-backdrop" id="modal-task-detail">
-    <div class="modal-card">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title" id="taskDetailTitle">Task Details</div>
-          <div class="panel-sub mono" id="taskDetailCategory">—</div>
-        </div>
-        <button class="btn btn-sm" data-close-modal="modal-task-detail">✕</button>
-      </div>
-      <div id="taskDetailMeta" class="chip-bar"></div>
-      <div id="taskDetailDescription" style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:12px; line-height:1.5;"></div>
-      <pre id="taskDetailInstructions" style="white-space:pre-wrap; font-family:var(--font-sans); font-size:0.8rem; background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:12px; padding:12px; max-height:240px; overflow-y:auto; margin-bottom:16px;"></pre>
-      <button class="btn btn-primary" style="width:100%;" id="btnStartTaskCapture">Launch in Capture Studio →</button>
-    </div>
-  </div>
-
-  <!-- CREATE TASK MODAL (ADMIN) -->
-  <div class="modal-backdrop" id="modal-create-task">
-    <div class="modal-card">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">Create Collection Task</div>
-          <div class="panel-sub">Admin endpoint <span class="mono">POST /api/v1/tasks</span></div>
-        </div>
-        <button class="btn btn-sm" data-close-modal="modal-create-task">✕</button>
-      </div>
-      <form id="createTaskForm">
-        <div class="form-row">
-          <label class="field-label">Title</label>
-          <input class="input" id="newTaskTitle" required placeholder="Fold Kitchen Towel">
-        </div>
-        <div class="grid-2" style="gap:10px;">
-          <div class="form-row">
-            <label class="field-label">Category</label>
-            <input class="input" id="newTaskCategory" required value="tabletop_manipulation">
-          </div>
-          <div class="form-row">
-            <label class="field-label">Reward Points</label>
-            <input class="input" id="newTaskReward" type="number" step="1" value="150">
-          </div>
-        </div>
-        <div class="grid-3" style="gap:10px;">
-          <div class="form-row">
-            <label class="field-label">Min Sec</label>
-            <input class="input" id="newTaskMinDur" type="number" value="8">
-          </div>
-          <div class="form-row">
-            <label class="field-label">Max Sec</label>
-            <input class="input" id="newTaskMaxDur" type="number" value="60">
-          </div>
-          <div class="form-row">
-            <label class="field-label">Max Quota</label>
-            <input class="input" id="newTaskMaxSubs" type="number" value="500">
-          </div>
-        </div>
-        <div class="form-row">
-          <label class="field-label">Description</label>
-          <textarea class="textarea" id="newTaskDesc" rows="2" required placeholder="Demonstrate two-handed towel folding on a flat table."></textarea>
-        </div>
-        <div class="form-row">
-          <label class="field-label">Instructions (Markdown)</label>
-          <textarea class="textarea" id="newTaskMd" rows="3" required>## Steps
-1. Place towel flat on table.
-2. Fold lengthwise cleanly.</textarea>
-        </div>
-        <button class="btn btn-primary" style="width:100%;" type="submit">Publish Task</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- SUBMISSION DETAIL MODAL -->
-  <div class="modal-backdrop" id="modal-submission-detail">
-    <div class="modal-card" style="max-width:660px;">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">Episode Provenance &amp; Processing</div>
-          <div class="panel-sub mono" id="subDetailId">—</div>
-        </div>
-        <button class="btn btn-sm" data-close-modal="modal-submission-detail">✕</button>
-      </div>
-
-      <div class="pipeline-steps" id="subDetailStepper"></div>
-
-      <div style="font-size:0.78rem; font-weight:700; margin-top:12px;">Action Segmentation Timeline</div>
-      <div class="timeline-track" id="subDetailTimeline"></div>
-
-      <div id="subDetailAnnotations" style="max-height:190px; overflow-y:auto; margin-bottom:14px;"></div>
-
-      <div id="subDetailReviews" style="font-size:0.8rem; color:var(--text-secondary);"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
-        <button class="btn btn-sm" id="btnRefreshSubDetail">Refresh Status</button>
+        <button class="btn-secondary" data-close-sheet="sheet-sendto">Cancel</button>
       </div>
     </div>
-  </div>
 
-  <!-- TOAST STACK -->
-  <div class="toast-stack" id="toastStack"></div>
+    <!-- BOTTOM SHEET: UPLOAD PROGRESS -->
+    <div class="sheet-backdrop" id="sheet-upload">
+      <div class="sheet-card" style="text-align:center;">
+        <div class="sheet-handle"></div>
+        <div style="font-size:1.1rem; font-weight:800; margin-bottom:8px;" id="upTitle">Uploading Demonstration</div>
+        <p class="sub-copy" id="upStageText" style="margin-bottom:16px;">Initializing submission...</p>
+        <div style="height:8px; background:var(--bg-app); border-radius:999px; overflow:hidden; margin-bottom:8px;">
+          <div id="upBarFill" style="height:100%; width:0%; background:var(--coral); transition:width 0.25s;"></div>
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:18px;" id="upPctTxt">0%</div>
+        <button class="btn-coral hidden" id="upDoneBtn">Back to Home &amp; Track</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM SHEET: SUBMISSION / DATASET DETAIL -->
+    <div class="sheet-backdrop" id="sheet-detail">
+      <div class="sheet-card">
+        <div class="sheet-handle"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="font-weight:800; font-size:1rem;" id="detailSheetTitle">Details</div>
+          <button class="back-btn" data-close-sheet="sheet-detail">✕</button>
+        </div>
+        <div id="detailSheetBody"></div>
+      </div>
+    </div>
+
+    <div class="mobile-toast" id="mobileToast"></div>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

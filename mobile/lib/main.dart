@@ -49,7 +49,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       title: 'Tabletop Cup Pick & Place',
       category: 'tabletop_manipulation',
       description: 'Pick cup from table, rotate 90°, and place gently into tray.',
-      instructions_md: 'Frame 30° from above. Grasp firmly.',
+      instructionsMd: 'Frame 30° from above. Grasp firmly.',
       expectedDurationMin: 8,
       expectedDurationMax: 35,
       rewardAmount: 150,
@@ -151,8 +151,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _bottomTab(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
-                _bottomTab(1, Icons.explore_outlined, Icons.explore_rounded, 'Discover'),
+                _bottomTab(0, 'assets/nav_home.png', 'Home'),
+                _bottomTab(1, 'assets/nav_discover.png', 'Discover'),
                 GestureDetector(
                   onTap: _openQuickCapture,
                   child: Container(
@@ -172,8 +172,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     child: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
                   ),
                 ),
-                _bottomTab(3, Icons.inbox_outlined, Icons.inbox_rounded, 'Inbox'),
-                _bottomTab(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+                _bottomTab(3, 'assets/nav_inbox.png', 'Inbox'),
+                _bottomTab(4, 'assets/nav_profile.png', 'Profile'),
               ],
             ),
           ),
@@ -182,7 +182,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  Widget _bottomTab(int idx, IconData icon, IconData activeIcon, String label) {
+  Widget _bottomTab(int idx, String assetPath, String label) {
     final active = _currentIndex == idx;
     return InkWell(
       onTap: () => setState(() => _currentIndex = idx),
@@ -192,10 +192,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              active ? activeIcon : icon,
-              color: active ? RoboColors.coral : RoboColors.textMuted,
-              size: 22,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(7),
+                boxShadow: active
+                    ? [
+                        BoxShadow(
+                          color: RoboColors.coral.withOpacity(0.35),
+                          blurRadius: 8,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Opacity(
+                opacity: active ? 1.0 : 0.72,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: Image.asset(
+                    assetPath,
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 3),
             Text(
@@ -259,7 +282,7 @@ class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
         title: 'Tabletop Cup Pick & Place',
         category: 'tabletop_manipulation',
         description: 'Pick cup from table, rotate 90°, and place into marked tray.',
-        instructions_md: 'Position camera angled 30° from above. Reach and grasp cup firmly.',
+        instructionsMd: 'Position camera angled 30° from above. Reach and grasp cup firmly.',
         expectedDurationMin: 8,
         expectedDurationMax: 35,
         rewardAmount: 150.0,
@@ -271,7 +294,7 @@ class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
         title: 'Cabinet Drawer Pull & Storage',
         category: 'household_manipulation',
         description: 'Grasp handle, pull drawer open, place item inside, and close.',
-        instructions_md: 'Ensure drawer face and interior are visible.',
+        instructionsMd: 'Ensure drawer face and interior are visible.',
         expectedDurationMin: 10,
         expectedDurationMax: 45,
         rewardAmount: 200.0,
@@ -283,7 +306,7 @@ class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
         title: 'Peg-in-Hole Precision Alignment',
         category: 'precision_assembly',
         description: 'Pick peg and insert vertically into receptacle hole with precision.',
-        instructions_md: 'Close-up camera framing on receptacle opening.',
+        instructionsMd: 'Close-up camera framing on receptacle opening.',
         expectedDurationMin: 12,
         expectedDurationMax: 60,
         rewardAmount: 280.0,
@@ -532,6 +555,8 @@ class _SubmissionsListScreenState extends State<SubmissionsListScreen> {
     }
   }
 
+  String _shortEpisodeId(String id) => id.length > 8 ? id.substring(0, 8) : id;
+
   Future<void> _inspectSubmission(SubmissionModel s) async {
     final annRes = await _apiClient.getSubmissionAnnotations(s.id);
     if (!mounted) return;
@@ -561,7 +586,7 @@ class _SubmissionsListScreenState extends State<SubmissionsListScreen> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Episode ${s.episodeId.substring(0, 8)} · ${s.status}',
+              'Episode ${_shortEpisodeId(s.episodeId)} · ${s.status}',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
@@ -652,7 +677,7 @@ class _SubmissionsListScreenState extends State<SubmissionsListScreen> {
                             onTap: () => _inspectSubmission(s),
                             contentPadding: const EdgeInsets.all(16),
                             title: Text(
-                              'Episode ${s.episodeId.substring(0, 8)}',
+                              'Episode ${_shortEpisodeId(s.episodeId)}',
                               style: const TextStyle(fontWeight: FontWeight.w800),
                             ),
                             subtitle: Padding(

@@ -33,6 +33,9 @@ class _FillProfileScreenState extends State<FillProfileScreen> {
   void initState() {
     super.initState();
     _emailCtrl.text = widget.userEmail ?? '';
+    _fullNameCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
     _hydrateExisting();
   }
 

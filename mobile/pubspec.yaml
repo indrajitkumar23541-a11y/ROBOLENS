@@ -28,3 +28,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo.png
+    - assets/nav_home.png
+    - assets/nav_discover.png
+    - assets/nav_inbox.png
+    - assets/nav_profile.png

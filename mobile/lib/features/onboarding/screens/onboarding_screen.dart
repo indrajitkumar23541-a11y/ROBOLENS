@@ -91,69 +91,81 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     onPageChanged: (idx) => setState(() => _currentPage = idx),
                     itemBuilder: (context, idx) {
                       final slide = _slides[idx];
-                      return Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 240,
-                            height: 240,
-                            decoration: const BoxDecoration(
-                              color: RoboColors.bgSurface,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Icon(
-                                  slide.icon,
-                                  size: 112,
-                                  color: RoboColors.coral,
-                                ),
-                                Positioned(
-                                  right: 42,
-                                  bottom: 42,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: RoboColors.bgCanvas,
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          final circleSize = constraints.maxHeight < 440 ? 176.0 : 240.0;
+                          final iconSize = constraints.maxHeight < 440 ? 84.0 : 112.0;
+                          final gap = constraints.maxHeight < 440 ? 20.0 : 36.0;
+                          return Center(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: circleSize,
+                                    height: circleSize,
+                                    decoration: const BoxDecoration(
+                                      color: RoboColors.bgSurface,
                                       shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: RoboColors.coral,
-                                        width: 2,
-                                      ),
                                     ),
-                                    child: Icon(
-                                      slide.accentIcon,
-                                      size: 24,
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Icon(
+                                          slide.icon,
+                                          size: iconSize,
+                                          color: RoboColors.coral,
+                                        ),
+                                        Positioned(
+                                          right: circleSize * 0.175,
+                                          bottom: circleSize * 0.175,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color: RoboColors.bgCanvas,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: RoboColors.coral,
+                                                width: 2,
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              slide.accentIcon,
+                                              size: 24,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(height: gap),
+                                  Text(
+                                    slide.title,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 28,
+                                      height: 1.2,
+                                      fontWeight: FontWeight.w800,
                                       color: Colors.white,
                                     ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    slide.subtitle,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      height: 1.5,
+                                      color: RoboColors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 36),
-                          Text(
-                            slide.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 28,
-                              height: 1.2,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            slide.subtitle,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.5,
-                              color: RoboColors.textMuted,
-                            ),
-                          ),
-                        ],
+                          );
+                        },
                       );
                     },
                   ),

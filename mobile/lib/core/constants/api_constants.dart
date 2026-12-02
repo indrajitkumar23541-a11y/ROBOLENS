@@ -25,4 +25,7 @@ class ApiConstants {
 
   // Datasets endpoints
   static const String datasets = "/datasets";
+
+  // TikTok Reels & Motion Capture endpoints
+  static const String reels = "/reels";
 }

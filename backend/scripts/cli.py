@@ -98,7 +98,7 @@ def cmd_review_approve(args):
         sub.status = SubmissionStatus.APPROVED
         review = QualityReview(
             submission_id=sub.id,
-            reviewer_id="cli-operator",
+            reviewer_id=None,
             decision=ReviewDecision.APPROVED,
             feedback_notes=args.notes or "Approved via ROBOLENS operational CLI"
         )
@@ -122,7 +122,7 @@ def cmd_review_reject(args):
         sub.rejection_reason = args.reason
         review = QualityReview(
             submission_id=sub.id,
-            reviewer_id="cli-operator",
+            reviewer_id=None,
             decision=ReviewDecision.REJECTED,
             rejection_reason=args.reason,
             feedback_notes=args.notes or "Rejected via ROBOLENS operational CLI"

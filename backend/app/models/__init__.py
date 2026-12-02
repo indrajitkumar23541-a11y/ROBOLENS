@@ -14,6 +14,17 @@ from app.models.dataset import (
     ExportStatus,
 )
 from app.models.audit import AuditLog
+from app.models.reel import (
+    MotionCaptureStatus,
+    UserSocialProfile,
+    Reel,
+    ReelLike,
+    ReelComment,
+    ReelSave,
+    ReelShare,
+    UserFollow,
+    Notification,
+)
 
 __all__ = [
     "Base",
@@ -39,5 +50,14 @@ __all__ = [
     "DatasetItem",
     "DatasetExport",
     "ExportStatus",
-    "AuditLog"
+    "AuditLog",
+    "MotionCaptureStatus",
+    "UserSocialProfile",
+    "Reel",
+    "ReelLike",
+    "ReelComment",
+    "ReelSave",
+    "ReelShare",
+    "UserFollow",
+    "Notification",
 ]

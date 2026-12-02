@@ -52,27 +52,30 @@ class _SplashScreenState extends State<SplashScreen> {
             children: [
               const Spacer(flex: 3),
               Container(
-                width: 96,
-                height: 96,
+                width: 84,
+                height: 84,
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [RoboColors.coral, RoboColors.coralBright],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                  color: const Color(0xFF0F1116),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: RoboColors.coral.withOpacity(0.28),
+                    width: 1.2,
                   ),
-                  borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: RoboColors.coral.withOpacity(0.45),
-                      blurRadius: 32,
-                      offset: const Offset(0, 12),
+                      color: RoboColors.coral.withOpacity(0.28),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.videocam_rounded,
-                  size: 48,
-                  color: Colors.white,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    'assets/logo.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),

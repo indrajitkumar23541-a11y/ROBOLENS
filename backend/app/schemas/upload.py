@@ -18,7 +18,12 @@ class UploadSessionCreate(BaseModel):
     file_name: str = Field(..., min_length=1, max_length=255)
     file_size_bytes: int = Field(..., gt=0, le=settings.MAX_UPLOAD_SIZE_BYTES)
     mime_type: str = Field(default="video/mp4", max_length=100)
-    checksum_sha256: Optional[str] = Field(default=None, min_length=64, max_length=64)
+    checksum_sha256: Optional[str] = Field(
+        default=None,
+        min_length=64,
+        max_length=64,
+        pattern=r"^[a-fA-F0-9]{64}$",
+    )
 
     @field_validator("file_name")
     @classmethod
@@ -49,7 +54,12 @@ class UploadSessionResponse(BaseModel):
 
 
 class UploadCompleteRequest(BaseModel):
-    checksum_sha256: Optional[str] = Field(default=None, min_length=64, max_length=64)
+    checksum_sha256: Optional[str] = Field(
+        default=None,
+        min_length=64,
+        max_length=64,
+        pattern=r"^[a-fA-F0-9]{64}$",
+    )
     actual_file_size: Optional[int] = Field(default=None, gt=0)
 
 

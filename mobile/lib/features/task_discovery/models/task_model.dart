@@ -37,4 +37,19 @@ class TaskModel {
       version: json['version'] ?? 1,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'instructions_md': instructionsMd,
+      'category': category,
+      'expected_duration_min': expectedDurationMin,
+      'expected_duration_max': expectedDurationMax,
+      'reward_amount': rewardAmount,
+      'status': status,
+      'version': version,
+    };
+  }
 }

@@ -34,7 +34,7 @@ void main() {
         id: 'task_demo',
         title: 'Drawer Pull',
         description: 'Pull cabinet drawer open.',
-        instructions_md: 'Ensure drawer is in frame.',
+        instructionsMd: 'Ensure drawer is in frame.',
         category: 'household_manipulation',
         expectedDurationMin: 10,
         expectedDurationMax: 30,

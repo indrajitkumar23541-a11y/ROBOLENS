@@ -282,29 +282,33 @@ def test_real_cv_validation_rejects_dark_and_low_res_videos():
 def test_web_workbench_html_and_static_assets(client: TestClient):
     html_root = client.get("/", headers={"Accept": "text/html"})
     assert html_root.status_code == 200
-    assert "ROBOLENS Studio" in html_root.text
+    assert "ROBOLENS" in html_root.text
     assert "/static/app.css" in html_root.text
     assert "/static/app.js" in html_root.text
 
     workbench = client.get("/workbench")
     assert workbench.status_code == 200
-    assert "Capture &amp; Upload Studio" in workbench.text
-    assert "mobileMenuBtn" in workbench.text
-    assert "modal-onboarding" in workbench.text
-    assert "modal-sheet-annotations" in workbench.text
+    assert "screen-splash" in workbench.text
+    assert "screen-onboarding" in workbench.text
+    assert "screen-lets-in" in workbench.text
+    assert "screen-interests" in workbench.text
+    assert "screen-create-pin" in workbench.text
+    assert "screen-forgot-otp" in workbench.text
+    assert "sheet-comments" in workbench.text
+    assert "screen-report" in workbench.text
 
     css_resp = client.get("/static/app.css")
     assert css_resp.status_code == 200
-    assert "--bg-canvas" in css_resp.text
-    assert "#ff4d67" in css_resp.text
-    assert "@container workspace" in css_resp.text
+    assert "--bg-app: #181a20" in css_resp.text
+    assert "--coral: #ff4d67" in css_resp.text
+    assert ".app-viewport" in css_resp.text
 
     js_resp = client.get("/static/app.js")
     assert js_resp.status_code == 200
     assert "tryRefreshSession" in js_resp.text
-    assert "executeIngestionPipeline" in js_resp.text
-    assert "openDrawer" in js_resp.text
-    assert "openOnboardingModal" in js_resp.text
+    assert "executeUpload" in js_resp.text
+    assert "initBirthdayWheel" in js_resp.text
+    assert "buildKeypads" in js_resp.text
 
 
 def test_forgot_password_otp_and_reset_flow(client: TestClient):
@@ -355,5 +359,190 @@ def test_forgot_password_otp_and_reset_flow(client: TestClient):
         "username": "recover_mobile@example.com",
         "password": "NewPassword456"
     }).status_code == 200
+
+
+def test_schema_validation_bounds_reject_invalid_payloads():
+    from pydantic import ValidationError
+    from app.schemas.task import TaskCreate
+    from app.schemas.review import AnnotationCreate
+    from app.schemas.upload import UploadSessionCreate
+
+    with pytest.raises(ValidationError):
+        TaskCreate(
+            title="Bad Range",
+            description="desc",
+            instructions_md="inst",
+            category="tabletop",
+            expected_duration_min=30,
+            expected_duration_max=10,
+            reward_amount=100,
+        )
+
+    with pytest.raises(ValidationError):
+        TaskCreate(
+            title="Negative Reward",
+            description="desc",
+            instructions_md="inst",
+            category="tabletop",
+            expected_duration_min=5,
+            expected_duration_max=20,
+            reward_amount=-1,
+        )
+
+    with pytest.raises(ValidationError):
+        AnnotationCreate(label="grasp", start_time_ms=500, end_time_ms=500)
+
+    with pytest.raises(ValidationError):
+        AnnotationCreate(label="grasp", start_time_ms=-10, end_time_ms=200)
+
+    with pytest.raises(ValidationError):
+        UploadSessionCreate(
+            file_name="clip.mp4",
+            file_size_bytes=1024,
+            mime_type="video/mp4",
+            checksum_sha256="z" * 64,
+        )
+
+
+def test_cli_review_commands_use_nullable_reviewer_id(db_session, monkeypatch):
+    from types import SimpleNamespace
+    from app.models.review import QualityReview
+    from scripts import cli as ops_cli
+
+    user = User(id="cli_test_u1", email="cliu1@example.com", hashed_password="h", full_name="CLI User", role=UserRole.CONTRIBUTOR)
+    task = Task(
+        id="cli_test_t1",
+        title="CLI Task",
+        description="desc",
+        instructions_md="inst",
+        category="tabletop",
+        expected_duration_min=5,
+        expected_duration_max=30,
+        reward_amount=10.0,
+        status=TaskStatus.ACTIVE,
+        version=1,
+    )
+    sub1 = Submission(id="cli_sub_1", user_id=user.id, task_id=task.id, episode_id="ep_cli_1", status=SubmissionStatus.IN_REVIEW)
+    sub2 = Submission(id="cli_sub_2", user_id=user.id, task_id=task.id, episode_id="ep_cli_2", status=SubmissionStatus.IN_REVIEW)
+    db_session.add_all([user, task, sub1, sub2])
+    db_session.commit()
+
+    class _NoCloseSessionProxy:
+        def __init__(self, wrapped):
+            self._wrapped = wrapped
+
+        def __getattr__(self, item):
+            return getattr(self._wrapped, item)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(ops_cli, "SessionLocal", lambda: _NoCloseSessionProxy(db_session))
+
+    ops_cli.cmd_review_approve(SimpleNamespace(submission_id=sub1.id, notes="Looks good"))
+    ops_cli.cmd_review_reject(SimpleNamespace(submission_id=sub2.id, reason="Blurred frames", notes=None))
+
+    r1 = db_session.query(QualityReview).filter(QualityReview.submission_id == sub1.id).one()
+    r2 = db_session.query(QualityReview).filter(QualityReview.submission_id == sub2.id).one()
+    assert r1.reviewer_id is None
+    assert r2.reviewer_id is None
+    assert sub1.status == SubmissionStatus.APPROVED
+    assert sub2.status == SubmissionStatus.REJECTED
+
+
+def test_tiktok_reels_upload_streaming_social_and_motion_capture(client: TestClient, db_session):
+    import shutil
+    from workers.activities.motion_capture import create_sample_robotics_reel_mp4
+    from app.api.v1.endpoints.reels import MEDIA_ROOT
+
+    # 1. Public For You feed auto-seeds real playable Reels with extracted motion
+    feed_resp = client.get("/api/v1/reels/feed?tab=for_you")
+    assert feed_resp.status_code == 200
+    reels = feed_resp.json()["data"]
+    assert len(reels) >= 3
+    first_reel = reels[0]
+    assert first_reel["motion_status"] == "EXTRACTED"
+    assert first_reel["motion_frames_count"] > 0
+    assert first_reel["robot_readiness_score"] > 0
+
+    # 2. HTTP 206 Byte-Range streaming works cleanly
+    stream_resp = client.get(first_reel["video_url"], headers={"Range": "bytes=0-255"})
+    assert stream_resp.status_code == 206
+    assert stream_resp.headers.get("Accept-Ranges") == "bytes"
+    assert len(stream_resp.content) > 0
+
+    # 3. Register Creator A & Viewer B
+    creator = User(id="reel_creator_a", email="creator_a@example.com", hashed_password="h", full_name="Creator A", role=UserRole.CONTRIBUTOR)
+    viewer = User(id="reel_viewer_b", email="viewer_b@example.com", hashed_password="h", full_name="Viewer B", role=UserRole.CONTRIBUTOR)
+    db_session.add_all([creator, viewer])
+    db_session.commit()
+    a_hdr = {"Authorization": f"Bearer {create_access_token(creator.id)}"}
+    b_hdr = {"Authorization": f"Bearer {create_access_token(viewer.id)}"}
+
+    uploaded_id = None
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            clip_path = os.path.join(tmp, "upload_clip.webm")
+            create_sample_robotics_reel_mp4(clip_path, variant=1)
+            with open(clip_path, "rb") as f:
+                up = client.post(
+                    "/api/v1/reels/upload",
+                    headers=a_hdr,
+                    files={"file": ("upload_clip.webm", f, "video/webm")},
+                    data={
+                        "caption": "Robot cup motion demo",
+                        "hashtags": "#robotics #cup",
+                        "motion_category": "tabletop_manipulation",
+                        "capture_motion_for_robots": "true",
+                    },
+                )
+        assert up.status_code == 201
+        created = up.json()["data"]
+        uploaded_id = created["id"]
+        assert created["motion_status"] == "EXTRACTED"
+        assert created["motion_frames_count"] > 0
+
+        # Motion telemetry & LeRobot export
+        mot = client.get(f"/api/v1/reels/{uploaded_id}/motion")
+        assert mot.status_code == 200
+        assert len(mot.json()["data"]["sample_trajectory"]) > 0
+        dl = client.get(f"/api/v1/reels/{uploaded_id}/motion/download")
+        assert dl.status_code == 200
+        exp = client.get("/api/v1/reels/motion/export")
+        assert exp.status_code == 200
+        assert exp.json()["total_episodes"] >= 1
+
+        # Viewer B Likes, Saves, Comments, Shares, and Follows Creator A
+        like = client.post(f"/api/v1/reels/{uploaded_id}/like", headers=b_hdr)
+        assert like.status_code == 200 and like.json()["data"]["is_liked"] is True
+
+        save = client.post(f"/api/v1/reels/{uploaded_id}/save", headers=b_hdr)
+        assert save.status_code == 200 and save.json()["data"]["is_saved"] is True
+
+        cmt = client.post(f"/api/v1/reels/{uploaded_id}/comments", json={"body": "Clean grasp arc!"}, headers=b_hdr)
+        assert cmt.status_code == 201
+        cmts = client.get(f"/api/v1/reels/{uploaded_id}/comments")
+        assert len(cmts.json()["data"]) == 1
+
+        shr = client.post(f"/api/v1/reels/{uploaded_id}/share", json={"channel": "whatsapp"}, headers=b_hdr)
+        assert shr.status_code == 200 and shr.json()["data"]["shares_count"] == 1
+
+        flw = client.post(f"/api/v1/reels/users/{creator.id}/follow", headers=b_hdr)
+        assert flw.status_code == 200 and flw.json()["data"]["is_following"] is True
+
+        # Following feed shows Creator A's reel for Viewer B
+        foll_feed = client.get("/api/v1/reels/feed?tab=following", headers=b_hdr)
+        assert foll_feed.status_code == 200
+        assert any(r["id"] == uploaded_id for r in foll_feed.json()["data"])
+
+        # Notifications delivered to Creator A
+        notes = client.get("/api/v1/reels/notifications/list", headers=a_hdr)
+        assert notes.status_code == 200
+        assert len(notes.json()["data"]) >= 3
+    finally:
+        if uploaded_id:
+            shutil.rmtree(os.path.join(MEDIA_ROOT, uploaded_id), ignore_errors=True)
+
+
 
 
