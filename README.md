@@ -1,21 +1,21 @@
 <p align="center">
-  <img src="assets/logo.png" alt="ROBOLENS Logo" width="240" style="border-radius: 20px; box-shadow: 0 8px 24px rgba(0, 229, 255, 0.2);" />
+  <img src="assets/logo_red_black.png" alt="ROBOLENS Red-Black Logo" width="120" style="border-radius: 24px; box-shadow: 0 12px 32px rgba(255, 77, 103, 0.28);" />
 </p>
 
 <h1 align="center">ROBOLENS</h1>
 
 <p align="center">
   <strong>Every Action Teaches AI.</strong><br>
-  <em>A Smartphone-Powered Robotics Training Data & Physical AI Infrastructure Platform</em>
+  <em>A TikTok-Style Reels &amp; Free Robot Motion-Capture Platform for Physical AI Training</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version" /></a>
   <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/FastAPI-0.114+-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
-  <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/Flutter-3.0+-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" /></a>
+  <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/Flutter-3.50+-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" /></a>
+  <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/OpenCV-Motion_Capture-FF4D67?style=for-the-badge&logo=opencv&logoColor=white" alt="OpenCV Motion Capture" /></a>
   <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" /></a>
   <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/Temporal-Workflow-792EE5?style=for-the-badge&logo=temporal&logoColor=white" alt="Temporal" /></a>
-  <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS"><img src="https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyTorch" /></a>
   <a href="https://github.com/indrajitkumar23541-a11y/ROBOLENS/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" /></a>
 </p>
 
@@ -23,9 +23,9 @@
 
 ## 📌 Overview
 
-**ROBOLENS** is a production-grade data collection and transformation infrastructure that enables contributors to record real-world manipulation tasks using their smartphones. Behind the contributor mobile application, ROBOLENS runs an asynchronous, AI-assisted video understanding and quality-verification engine that structures, validates, and packages demonstration recordings into training datasets for robotics research and **Physical AI** models.
+**ROBOLENS** combines a **TikTok-style vertical Reels social app** (phone & tablet mobile UI + Flutter client) with a **100% free Robot Motion Capture pipeline**. Creators record or upload short action Reels, watch `For You` / `Following` feeds, double-tap to Like, Comment, Save, Follow creators, and Share — while ROBOLENS automatically extracts kinematic trajectories, velocity vectors, and semantic action phases from every Reel to package **LeRobot / RLDS-compatible** training data for robotics & **Physical AI** models.
 
-> **Architecture Principle:** Mobile-first contributor experience on Android and iOS. Video data is uploaded directly to private object storage, decoupled from API gateways, and processed asynchronously via durable workflows.
+> **Architecture Principle:** Zero-cost open-source first. Runs locally with zero external cloud dependencies (SQLite fallback + local `media_store/` HTTP `206` video streaming + OpenCV/MediaPipe CPU motion extraction) and scales seamlessly to PostgreSQL, Redis, S3/Cloudflare R2, and Temporal workers in production.
 
 ---
 
@@ -33,12 +33,13 @@
 
 | Capability | Technical Realization |
 |---|---|
-| **📱 Mobile-First Capture** | Shared Flutter codebase targeting Android & iOS with custom viewfinder, framing guides, and offline resilience. |
-| **⚡ Direct-to-S3 Uploads** | Bypasses backend API gateways using short-lived presigned PUT URLs, multipart chunks, and streaming progress callbacks. |
-| **🛡️ Asynchronous Durability** | Built with **Temporal** durable workflow orchestration to guarantee fault-tolerant, idempotent media pipelines with automatic retry backoff. |
-| **🤖 AI Action Segmentation** | Computer vision & PyTorch workers identify temporal boundaries (e.g. `reach`, `grasp`, `transport`, `place`) with confidence scores. |
-| **🔍 Provenance & Transparency** | Explicit separation between `AI_GENERATED` candidate labels and `HUMAN_VERIFIED` review results. Full audit history is maintained. |
-| **📦 Robotics-Ready Formats** | Generates versioned, immutable datasets compatible with downstream robotics frameworks such as **LeRobot** and **RLDS**. |
+| **🎬 TikTok-Style Reels Feed** | Full-bleed vertical video player (`For You` / `Following`), HTTP `206 Byte-Range` streaming, single-tap pause/play, **double-tap floating ❤️ Like**, and swipe navigation. |
+| **🤖 Free Robot Motion Capture** | Built-in **OpenCV** (+ optional **MediaPipe** 3D Pose & Hand landmarks) extracts frame-by-frame trajectories `(cx, cy, vx, vy, energy)`, action phases, and `robot_readiness_score`. |
+| **📱 Mobile Web UI & Flutter App** | Cohesive red-black dark mobile/tablet UI served at `/` alongside a native-ready **Flutter (`3.50+`)** app in `mobile/` with custom 3D red-black navbar assets. |
+| **💬 Full Social Graph** | Likes (`reel_likes`), threaded Comments (`reel_comments`), Bookmarks (`reel_saves`), Shares (`reel_shares`), Creator Profiles (`@username`), Follow/Followers, and Activity Inbox. |
+| **⚡ Direct-to-S3 & Local Uploads** | Supports both multipart Reel uploads (`POST /api/v1/reels/upload`) and presigned S3 PUT sessions for structured task submissions. |
+| **🔍 Provenance & Quality Gates** | Explicit separation between `AI_GENERATED` segments and `HUMAN_VERIFIED` reviewer labels, backed by Argon2id + JWT rotation & audit logs. |
+| **📦 Robotics Dataset Exports** | One-click **Robot Motion JSON** per Reel and multi-episode **LeRobot / RLDS** dataset exports (`/api/v1/reels/motion/export` & `/api/v1/datasets/{id}/exports`). |
 
 ---
 
@@ -46,67 +47,60 @@
 
 ```mermaid
 flowchart TB
-    subgraph MOBILE["📱 Mobile Experience (Flutter)"]
-        APP["ROBOLENS Mobile App<br/>(Android & iOS)"]
+    subgraph CLIENT["📱 Mobile & Tablet Clients"]
+        FLUTTER["Flutter App (Android / iOS / Web)"]
+        WEBUI["Mobile Reels Web App (/)"]
     end
 
-    subgraph BACKEND["⚙️ Backend & Ingestion"]
-        API["FastAPI Gateway<br/>/api/v1"]
-        AUTH["Argon2id + JWT Security"]
-        S3_SRV["S3 Presigned URL Service"]
+    subgraph BACKEND["⚙️ FastAPI Backend (/api/v1)"]
+        API["Reels, Auth, Tasks, Submissions, Reviews, Datasets"]
+        STREAM["HTTP 206 Range Video Streamer"]
+        AUTH["Argon2id + JWT Access/Refresh Security"]
     end
 
     subgraph STORAGE["🗄️ Storage Layer"]
-        PG[("PostgreSQL 16<br/>Authoritative Relational Metadata")]
-        REDIS[("Redis 7<br/>Rate Limiting & Sessions")]
-        S3[("S3-Compatible Object Storage<br/>(MinIO / AWS S3)")]
+        DB[("PostgreSQL 16 (Prod)<br/>SQLite Fallback (Local Dev)")]
+        REDIS[("Redis 7<br/>Rate Limiting & Token Store")]
+        MEDIA[("Local media_store / MinIO / S3 / R2<br/>Videos, Thumbnails & Trajectory JSONs")]
     end
 
-    subgraph PROCESSING["🧠 Processing Layer (Temporal)"]
-        WF["Durable Workflow Engine"]
-        CPU["CPU Workers<br/>(OpenCV / FFmpeg Validation)"]
-        GPU["GPU Workers<br/>(PyTorch Action Segmentation)"]
-        REVIEW["Human Review & Quality Gates"]
+    subgraph MOTION["🧠 Free AI & Motion Pipeline"]
+        MC["OpenCV + Optional MediaPipe<br/>Trajectory, Velocity & Readiness"]
+        VAL["Video Validation & Action Segmentation"]
+        EXPORT["LeRobot / RLDS Dataset Packager"]
     end
 
-    subgraph DATASET["📦 Delivery & Export"]
-        DATASETS["Dataset Versioning & Manifests"]
-        CLIENTS["Authorized Researchers & Robotics Labs"]
-    end
+    FLUTTER -->|"REST + Multipart Upload"| API
+    WEBUI -->|"REST + Multipart Upload"| API
+    FLUTTER -->|"Byte-Range Playback"| STREAM
+    WEBUI -->|"Byte-Range Playback"| STREAM
 
-    APP -->|"REST API / JWT"| API
-    APP -->|"Direct Presigned PUT"| S3
     API --> AUTH
-    API --> S3_SRV
-    API --> PG
+    API --> DB
     API --> REDIS
-    API -->|"Trigger Processing"| WF
-    
-    WF --> CPU
-    WF --> GPU
-    WF --> REVIEW
-    
-    CPU --> S3
-    GPU --> PG
-    REVIEW --> PG
-    PG --> DATASETS
-    DATASETS --> CLIENTS
+    API --> MEDIA
+    STREAM --> MEDIA
+
+    API -->|"Extract on Upload"| MC
+    MC -->|"trajectory.json + thumb.jpg"| MEDIA
+    MC -->|"Action Phases & Score"| DB
+    VAL --> DB
+    MEDIA --> EXPORT
+    DB --> EXPORT
 ```
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Mobile Client:** Flutter + Dart (Android & iOS native compilation)
-- **API Framework:** Python 3.10+, FastAPI, Pydantic v2
-- **ORM & Migrations:** SQLAlchemy 2.0, Alembic
-- **Primary Database:** PostgreSQL 16
-- **Caching & Rate Limiting:** Redis 7
-- **Object Storage:** MinIO (Local) / AWS S3 (Production)
-- **Workflow Orchestration:** Temporal
-- **Computer Vision & AI:** OpenCV, FFmpeg, PyTorch
-- **Containerization:** Docker, Docker Compose
-- **Testing:** Pytest (with in-memory test isolation)
+- **Mobile & Tablet UI:** Mobile-first Dark Red-Black HTML/CSS/JS UI (`/`) + **Flutter 3.50+ / Dart 3.14+** (`mobile/`)
+- **Backend API:** Python 3.10+, FastAPI, Pydantic v2, Uvicorn
+- **ORM & Migrations:** SQLAlchemy 2.0, Alembic (`001` -> `003_tiktok_reels_and_motion.py`)
+- **Databases:** PostgreSQL 16 (production) with automatic local SQLite (`./robolens.db`) fallback
+- **Caching & Security:** Argon2id password hashing, JWT refresh-token rotation, Redis rate limiting
+- **Media & Motion Capture AI:** OpenCV (`cv2`), NumPy, optional Google MediaPipe (CPU-friendly, zero paid APIs)
+- **Object Storage:** Local `media_store/reels/` (dev), MinIO / AWS S3 / Cloudflare R2 (prod)
+- **Testing:** Pytest (23 backend & pipeline tests) + `flutter test` (9 Dart model & widget tests)
 
 ---
 
@@ -114,86 +108,75 @@ flowchart TB
 
 ```text
 ROBOLENS/
-├── assets/                     # Branding assets & logos
-│   └── logo.png
+├── assets/                     # Official logos (logo.png, logo_red_black.png) & navbar PNG icons
+├── Docs/                       # Architecture diagrams, PRD, and engineering specifications
+├── infra/                      # Docker Compose (Postgres, Redis, MinIO, Temporal) & .env.example
 │
-├── Docs/                       # System architecture, PRD, and engineering specifications
-│   ├── Architecture/           # System Architecture & Service Communication
-│   ├── Backend/                # Database Schema & API Specifications
-│   ├── Processing/             # Video & AI Processing Pipeline
-│   ├── Infrastructure/         # Deployment Architecture & Scaling
-│   ├── Security/               # Privacy, Consent, and Security Baseline
-│   └── PRD.md                  # Comprehensive Product Requirements Document
-│
-├── infra/                      # Infrastructure as Code
-│   ├── docker-compose.yml      # PostgreSQL 16, Redis 7, MinIO, Temporal
-│   └── .env.example            # Environment variables template
-│
-├── backend/                    # Python + FastAPI Backend
+├── backend/                    # Python + FastAPI Backend & Mobile Web App
+│   ├── alembic/versions/       # 001_initial_schema, 002_production_hardening, 003_tiktok_reels_and_motion
 │   ├── app/
-│   │   ├── api/v1/             # Endpoints (/auth, /tasks, /submissions, /datasets, /health)
-│   │   ├── core/               # App configuration, security (Argon2id + JWT), database sessions
-│   │   ├── models/             # SQLAlchemy ORM models (13 tables)
-│   │   ├── schemas/            # Pydantic validation schemas
-│   │   ├── services/           # S3 client, presigned URL generators, checksum verifiers
-│   │   └── main.py             # FastAPI entrypoint & middleware
-│   ├── alembic/                # Database migration scripts (001_initial_schema.py)
-│   ├── tests/                  # Automated integration & unit tests
-│   └── requirements.txt        # Backend dependencies
+│   │   ├── api/v1/endpoints/   # auth, reels, tasks, submissions, reviews, datasets, audit, health
+│   │   ├── core/               # config, security, database, middleware, metrics
+│   │   ├── models/             # User, UserSocialProfile, Reel, ReelLike/Comment/Save/Share, Follow, Notification, Task, Submission, Dataset
+│   │   ├── schemas/            # Pydantic v2 strict validation schemas
+│   │   ├── static/             # app.css, app.js, robolens-logo.png, nav-{home,discover,inbox,profile}.png
+│   │   ├── templates/          # index.html (30-screen TikTok-style mobile & tablet UI)
+│   │   └── main.py             # FastAPI entrypoint
+│   ├── scripts/cli.py          # Operational CLI tooling
+│   └── tests/                  # Automated integration, security, CV, and Reels tests
 │
-├── workers/                    # Asynchronous Processing Workers
-│   ├── activities/             # OpenCV validation, PyTorch AI annotation, Quality scoring
-│   ├── workflows/              # Temporal workflow pipelines
-│   └── requirements.txt        # Worker dependencies
+├── workers/                    # Video & Motion Capture Workers
+│   ├── activities/             # motion_capture.py, video_validation.py, ai_annotation.py, quality_checks.py
+│   └── workflows/              # VideoProcessingPipeline orchestration
 │
-└── mobile/                     # Flutter Mobile Application
+└── mobile/                     # Flutter Application (Android / iOS / Web)
+    ├── assets/                 # logo.png + custom red-black navbar PNG icons
     ├── lib/
-    │   ├── core/               # Networking, secure token storage, API routes
-    │   ├── features/           # Explore Tasks, Viewfinder Recording, Submissions, Profile
-    │   └── main.dart           # Flutter 4-Tab Contributor Experience UI
-    └── pubspec.yaml            # Mobile dependencies (camera, dio, secure_storage)
+    │   ├── core/               # theme, widgets, networking (ApiClient), token storage
+    │   └── features/           # onboarding, auth, feed (Reels + Motion Telemetry), recording, preview, tasks, submissions
+    ├── test/                   # reel_model_test.dart, task_model_test.dart, submission_model_test.dart, widget_test.dart
+    └── pubspec.yaml
 ```
 
 ---
 
 ## ⚡ Getting Started
 
-### 1. Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed & running
-- [Python 3.10+](https://www.python.org/)
-- [Git](https://git-scm.com/)
+### 1. Run Backend + Mobile Reels UI (Zero-Config Local Mode)
+No external Docker containers are required for local development — SQLite and local media storage initialize automatically:
 
-### 2. Start Local Infrastructure
-Launch the backing data services with one command:
-```bash
-docker compose -f infra/docker-compose.yml up -d
-```
-This automatically boots and provisions:
-- **PostgreSQL 16** (`localhost:5432`)
-- **Redis 7** (`localhost:6379`)
-- **MinIO S3** (`localhost:9000` — Web Console at `localhost:9001`, user: `minioadmin`, pass: `minioadmin`)
-  - Automatically initializes buckets: `robolens-raw-media`, `robolens-processed-media`, `robolens-datasets`
-- **Temporal Server** (`localhost:7233` — Web UI at `localhost:8233`)
-
-### 3. Run Backend API
 ```bash
 # Activate virtual environment
 .venv\Scripts\activate          # Windows PowerShell
 # source .venv/bin/activate     # macOS / Linux
 
-# Install dependencies (if not already done)
+# Install dependencies (if not already installed)
 pip install -r backend/requirements.txt
 
-# Start FastAPI server
-uvicorn app.main:app --app-dir backend --reload --port 8000
+# Start FastAPI server (serves API + Mobile Reels UI)
+.venv\Scripts\uvicorn.exe app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 ```
-Open **http://localhost:8000/api/v1/docs** in your browser to view the interactive OpenAPI / Swagger documentation.
+- **Mobile Reels App UI:** Open **http://localhost:8000** (recommended mobile viewport e.g. `393×852` in DevTools)
+- **Interactive API Docs:** Open **http://localhost:8000/api/v1/docs**
 
-### 4. Run Test Suite
+### 2. Optional: Start Production Infrastructure (Docker)
 ```bash
-python -m pytest -c backend/pytest.ini backend/tests -v
+docker compose -f infra/docker-compose.yml up -d
 ```
-All tests run with isolated in-memory test databases and zero external dependencies.
+Provisions **PostgreSQL 16** (`5432`), **Redis 7** (`6379`), **MinIO S3** (`9000` / console `9001`), and **Temporal** (`7233` / UI `8233`).
+
+### 3. Run Flutter App & Tests
+```bash
+cd mobile
+flutter pub get
+flutter analyze
+flutter test
+```
+
+### 4. Run Backend Test Suite
+```bash
+.venv\Scripts\python.exe -m pytest -c backend/pytest.ini backend/tests -v
+```
 
 ---
 
@@ -201,31 +184,34 @@ All tests run with isolated in-memory test databases and zero external dependenc
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/v1/auth/register` | Register a new contributor account |
-| `POST` | `/api/v1/auth/login` | Authenticate and obtain JWT access & refresh tokens |
-| `POST` | `/api/v1/auth/refresh` | Renew an expired access token |
-| `GET` | `/api/v1/auth/users/me` | Fetch authenticated user profile |
-| `GET` | `/api/v1/tasks` | Browse available robotics recording tasks |
-| `GET` | `/api/v1/tasks/{id}/eligibility` | Verify task eligibility and remaining quota |
-| `POST` | `/api/v1/submissions` | Create task episode submission with verified consent |
-| `POST` | `/api/v1/submissions/{id}/uploads` | Generate short-lived presigned S3 PUT URL |
-| `POST` | `/api/v1/submissions/uploads/{id}/complete` | Verify upload integrity & queue processing |
-| `GET` | `/api/v1/datasets` | List approved robotics datasets |
-| `POST` | `/api/v1/datasets/{id}/exports` | Request LeRobot/RLDS formatted export download |
-| `GET` | `/api/v1/health` | Diagnostic health probe (DB, Redis, S3) |
+| `GET` | `/api/v1/reels/feed` | Fetch `for_you` / `following` Reels feed (auto-seeds demo robotics Reels on empty DB) |
+| `POST` | `/api/v1/reels/upload` | Upload video Reel & automatically run OpenCV/MediaPipe Motion Capture |
+| `GET` | `/api/v1/reels/{id}/stream` | Stream Reel video with HTTP `206 Partial Content` Byte-Range support |
+| `POST` | `/api/v1/reels/{id}/like` | Toggle Like on a Reel and notify creator |
+| `POST` | `/api/v1/reels/{id}/save` | Toggle Save/Bookmark on a Reel |
+| `GET` / `POST` | `/api/v1/reels/{id}/comments` | List or post comments & replies on a Reel |
+| `POST` | `/api/v1/reels/{id}/share` | Record share channel and return shareable link |
+| `GET` | `/api/v1/reels/{id}/motion` | Inspect extracted robot motion telemetry, action phases & trajectory sample |
+| `GET` | `/api/v1/reels/{id}/motion/download` | Download raw `trajectory.json` for robot imitation learning |
+| `GET` | `/api/v1/reels/motion/export` | Export all motion-captured Reels as a LeRobot-ready JSON bundle |
+| `GET` / `POST` | `/api/v1/reels/users/{id}/profile` & `/follow` | View public creator profile & toggle Follow |
+| `GET` | `/api/v1/reels/notifications/list` | Fetch Likes, Comments, Follows & `MOTION_READY` alerts |
+| `POST` | `/api/v1/auth/register` & `/login` & `/refresh` | Contributor authentication, JWT issuance & refresh rotation |
+| `GET` | `/api/v1/tasks` | Browse structured robotics capture tasks |
+| `POST` | `/api/v1/submissions` & `/uploads` | Structured episode submission & direct-to-S3 presigned workflow |
+| `GET` / `POST` | `/api/v1/datasets` & `/{id}/exports` | List & export versioned LeRobot/RLDS datasets |
+| `GET` | `/api/v1/health` | Diagnostic health & DB/Redis/S3 readiness probes |
 
 ---
 
-## ⚠️ Physical AI Reality & Limitations
+## ⚠️ Physical AI Reality & Provenance
 
-Ordinary smartphone RGB video does not inherently capture exact **3D robot trajectories**, **applied forces**, **tactile feedback**, or **joint states**. 
+Ordinary monocular smartphone RGB video does not inherently provide ground-truth **torque, tactile forces, or metric 3D robot joint states**.
 
-ROBOLENS explicitly differentiates between:
-1. **Directly Observed:** Visual pixels, temporal timestamps, frame rates.
-2. **AI-Inferred:** Action intervals, bounding boxes, hand-object interactions (`AI_GENERATED`).
-3. **Human-Verified:** Quality-reviewed and corrected annotations (`HUMAN_VERIFIED`).
-
-Datasets indicate which signals are measured versus estimated to maintain absolute scientific integrity for robotics research.
+ROBOLENS explicitly distinguishes signal provenance:
+1. **Directly Observed:** Raw RGB frames, timestamps, FPS, resolution, and optical pixel trajectories.
+2. **AI-Inferred (`AI_GENERATED`):** Optical-flow / MediaPipe pose kinematics, motion readiness scores, and action phase boundaries.
+3. **Human-Verified (`HUMAN_VERIFIED`):** Quality-reviewed and manually corrected annotations for training datasets.
 
 ---
 
