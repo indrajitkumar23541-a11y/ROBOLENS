@@ -1,33 +1,36 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
 from app.core.database import Base, engine
+from app.core.logging_config import configure_logging
+from app.core.metrics import metrics_registry
+from app.core.middleware import RateLimitMiddleware, RequestContextAndSecurityMiddleware
 import app.models  # Ensures all models are registered
 from app.api.v1.api import api_router
 
-# Setup logging
-logging.basicConfig(
-    level=settings.LOG_LEVEL,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-)
+configure_logging(level=settings.LOG_LEVEL, log_format=settings.LOG_FORMAT)
 logger = logging.getLogger("robolens")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan event handler: initialize database tables in development."""
-    logger.info("Initializing ROBOLENS API tables...")
-    try:
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database schema initialized successfully.")
-    except Exception as e:
-        logger.warning(f"Could not connect to database on startup (may be starting up): {e}")
+    """Lifespan event handler: validate production config and initialize dev tables."""
+    settings.validate_production_safety()
+    if not settings.is_production:
+        logger.info("Initializing ROBOLENS API tables...")
+        try:
+            Base.metadata.create_all(bind=engine)
+            logger.info("Database schema initialized successfully.")
+        except Exception as e:
+            logger.warning(f"Could not connect to database on startup: {e}")
     yield
     logger.info("Shutting down ROBOLENS API...")
 
@@ -37,22 +40,27 @@ app = FastAPI(
     version=settings.VERSION,
     description="ROBOLENS Backend API — Mobile-first Robotics Training Data Infrastructure",
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    docs_url=f"{settings.API_V1_STR}/docs",
-    redoc_url=f"{settings.API_V1_STR}/redoc",
+    docs_url=f"{settings.API_V1_STR}/docs" if not settings.is_production else None,
+    redoc_url=f"{settings.API_V1_STR}/redoc" if not settings.is_production else None,
     lifespan=lifespan
 )
 
-# CORS Middleware
+# Middlewares (outermost added last: RequestContext -> RateLimit -> CORS -> Routes)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
-    allow_credentials=True,
+    allow_credentials=settings.cors_allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(RequestContextAndSecurityMiddleware)
 
 
-# Global Exception Handler for HTTP Exceptions matching Api-Specification.md
+def _get_req_id(request: Request) -> str:
+    return getattr(request.state, "request_id", None) or request.headers.get("X-Request-ID", "req_unknown")
+
+
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
@@ -63,12 +71,11 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
                 "code": f"HTTP_{exc.status_code}",
                 "message": exc.detail
             },
-            "request_id": request.headers.get("X-Request-ID", "req_unknown")
+            "request_id": _get_req_id(request)
         }
     )
 
 
-# Global Exception Handler for Validation Errors
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     return JSONResponse(
@@ -80,25 +87,35 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
                 "message": "Invalid request parameters",
                 "details": exc.errors()
             },
-            "request_id": request.headers.get("X-Request-ID", "req_unknown")
+            "request_id": _get_req_id(request)
         }
     )
 
 
-import os
-from fastapi.responses import HTMLResponse, Response
-
 # Include API v1 Router
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+# Mount Static Assets for Web Console UI
+_static_dir = os.path.join(os.path.dirname(__file__), "static")
+os.makedirs(_static_dir, exist_ok=True)
+app.mount("/static", StaticFiles(directory=_static_dir), name="static")
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics():
+    """Prometheus metrics exposition endpoint."""
+    payload = metrics_registry.render_prometheus()
+    return PlainTextResponse(content=payload, media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 @app.get("/assets/{filename}", tags=["Assets"])
 def get_asset(filename: str):
     """Serve static branding and logo assets."""
+    safe_name = os.path.basename(filename)
     assets_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets"))
-    file_path = os.path.join(assets_dir, filename)
+    file_path = os.path.join(assets_dir, safe_name)
     if os.path.exists(file_path):
-        media_type = "image/png" if filename.endswith(".png") else "image/svg+xml"
+        media_type = "image/png" if safe_name.endswith(".png") else "image/svg+xml"
         with open(file_path, "rb") as f:
             return Response(content=f.read(), media_type=media_type)
     return Response(status_code=404)

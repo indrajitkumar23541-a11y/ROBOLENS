@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Optional, Literal
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 from app.models.dataset import DatasetVersionStatus
@@ -27,7 +27,7 @@ class DatasetVersionResponse(BaseModel):
 
 
 class DatasetExportRequest(BaseModel):
-    format: str = "LEROBOT"  # LEROBOT, RLDS, JSON_MANIFEST
+    format: Literal["LEROBOT", "RLDS", "JSON_MANIFEST"] = "LEROBOT"
 
 
 class DatasetExportResponse(BaseModel):
@@ -38,3 +38,7 @@ class DatasetExportResponse(BaseModel):
     status: str
     download_url: Optional[str] = None
     expires_in_seconds: Optional[int] = None
+    checksum_sha256: Optional[str] = None
+    file_size_bytes: Optional[int] = None
+    total_episodes: Optional[int] = None
+    created_at: Optional[datetime] = None

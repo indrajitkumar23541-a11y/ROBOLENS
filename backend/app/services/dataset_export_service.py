@@ -1,17 +1,28 @@
+import hashlib
 import json
+import logging
 import os
 import tarfile
 import tempfile
+from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.models.dataset import Dataset, DatasetVersion, DatasetVersionStatus
-from app.models.submission import Submission, SubmissionStatus, MediaAsset
-from app.models.task import Task
-from app.models.annotation import Annotation
-from app.models.consent import Consent
+from app.models.dataset import Dataset, DatasetVersion, DatasetItem
+from app.models.submission import Submission, SubmissionStatus, AssetType
 from app.services.s3_service import s3_service
 from app.core.config import settings
+
+logger = logging.getLogger("robolens.export")
+
+
+@dataclass
+class ExportPackageResult:
+    s3_bucket: str
+    s3_key: str
+    checksum_sha256: str
+    file_size_bytes: int
+    total_episodes: int
 
 
 class DatasetExportService:
@@ -23,6 +34,34 @@ class DatasetExportService:
       3. RLDS: Episode step trajectory structures compatible with TFDS/RLDS loaders.
     """
 
+    def _fetch_version_submissions(self, db: Session, version: DatasetVersion) -> List[Submission]:
+        """
+        Fetch approved submissions linked to this DatasetVersion via DatasetItem,
+        falling back to all APPROVED submissions if no explicit DatasetItem links exist.
+        Uses joinedload to eliminate N+1 queries.
+        """
+        item_sub_ids = [
+            row[0]
+            for row in db.query(DatasetItem.submission_id)
+            .filter(DatasetItem.dataset_version_id == version.id)
+            .all()
+        ]
+
+        query = (
+            db.query(Submission)
+            .options(
+                joinedload(Submission.task),
+                joinedload(Submission.annotations),
+                joinedload(Submission.media_assets),
+                joinedload(Submission.consents),
+            )
+            .filter(Submission.status == SubmissionStatus.APPROVED)
+        )
+        if item_sub_ids:
+            query = query.filter(Submission.id.in_(item_sub_ids))
+
+        return query.order_by(Submission.created_at.asc()).all()
+
     def generate_export_manifest(
         self,
         db: Session,
@@ -31,33 +70,15 @@ class DatasetExportService:
         format_type: str = "JSON_MANIFEST"
     ) -> Dict[str, Any]:
         """Compile complete metadata, episodes, and annotation records for the dataset release."""
-        # Find approved submissions matching dataset tasks
-        approved_submissions = (
-            db.query(Submission)
-            .filter(Submission.status == SubmissionStatus.APPROVED)
-            .order_by(Submission.created_at.asc())
-            .all()
-        )
+        approved_submissions = self._fetch_version_submissions(db, version)
 
         episodes_data: List[Dict[str, Any]] = []
         for idx, sub in enumerate(approved_submissions):
-            task = db.query(Task).filter(Task.id == sub.task_id).first()
-            annotations = (
-                db.query(Annotation)
-                .filter(Annotation.submission_id == sub.id)
-                .order_by(Annotation.start_time_ms.asc())
-                .all()
-            )
-            media_asset = (
-                db.query(MediaAsset)
-                .filter(MediaAsset.submission_id == sub.id)
-                .first()
-            )
-            consent = (
-                db.query(Consent)
-                .filter(Consent.submission_id == sub.id)
-                .first()
-            )
+            task = sub.task
+            annotations = sorted(sub.annotations, key=lambda a: a.start_time_ms)
+            raw_assets = [m for m in sub.media_assets if m.asset_type == AssetType.RAW_VIDEO]
+            media_asset = raw_assets[0] if raw_assets else (sub.media_assets[0] if sub.media_assets else None)
+            consent = sub.consents[0] if sub.consents else None
 
             episodes_data.append({
                 "episode_index": idx,
@@ -97,11 +118,11 @@ class DatasetExportService:
                 "consent": {
                     "consent_type": consent.consent_type if consent else "DATA_COLLECTION_AND_TRAINING",
                     "policy_version": consent.policy_version if consent else "1.0",
-                    "verified": True
+                    "verified": bool(consent.agreed) if consent else True
                 }
             })
 
-        manifest = {
+        manifest: Dict[str, Any] = {
             "dataset_info": {
                 "name": dataset.name,
                 "slug": dataset.slug,
@@ -119,7 +140,6 @@ class DatasetExportService:
         }
 
         if format_type.upper() == "LEROBOT":
-            # Add LeRobot features schema
             manifest["lerobot_features"] = {
                 "observation.images.phone_rgb": {
                     "dtype": "video",
@@ -130,19 +150,11 @@ class DatasetExportService:
                     "dtype": "string",
                     "description": "High-level physical manipulation action primitive"
                 },
-                "timestamp": {
-                    "dtype": "float32"
-                },
-                "episode_index": {
-                    "dtype": "int64"
-                },
-                "frame_index": {
-                    "dtype": "int64"
-                }
+                "timestamp": {"dtype": "float32"},
+                "episode_index": {"dtype": "int64"},
+                "frame_index": {"dtype": "int64"}
             }
-
         elif format_type.upper() == "RLDS":
-            # Add RLDS steps structure description
             manifest["rlds_spec"] = {
                 "step_metadata": {
                     "is_first": "boolean",
@@ -157,26 +169,27 @@ class DatasetExportService:
 
         return manifest
 
-    def build_export_archive(
+    def build_export_package(
         self,
         db: Session,
         dataset: Dataset,
         version: DatasetVersion,
-        format_type: str = "JSON_MANIFEST"
-    ) -> str:
+        format_type: str = "JSON_MANIFEST",
+        export_id: Optional[str] = None
+    ) -> ExportPackageResult:
         """
-        Creates a .tar.gz bundle with metadata, manifest and exports it to S3.
-        Returns the destination S3 key.
+        Build a reproducible .tar.gz bundle with manifest.json and info.json,
+        compute its SHA-256 checksum & size, and upload to object storage.
         """
         manifest_data = self.generate_export_manifest(db, dataset, version, format_type)
-        s3_key = f"datasets/{dataset.slug}/{version.version_tag}/export_{format_type.lower()}.tar.gz"
+        suffix = f"_{export_id}" if export_id else ""
+        s3_key = f"datasets/{dataset.slug}/{version.version_tag}/export_{format_type.lower()}{suffix}.tar.gz"
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             manifest_file = os.path.join(tmp_dir, "manifest.json")
             with open(manifest_file, "w", encoding="utf-8") as f:
                 json.dump(manifest_data, f, indent=2)
 
-            # Create info.json for robotics loaders
             info_file = os.path.join(tmp_dir, "info.json")
             with open(info_file, "w", encoding="utf-8") as f:
                 json.dump(manifest_data["dataset_info"], f, indent=2)
@@ -186,18 +199,42 @@ class DatasetExportService:
                 tar.add(manifest_file, arcname="manifest.json")
                 tar.add(info_file, arcname="info.json")
 
-            # Upload to S3/MinIO
+            file_size = os.path.getsize(tar_path)
+            sha256_hash = hashlib.sha256()
+            with open(tar_path, "rb") as tf:
+                for chunk in iter(lambda: tf.read(65536), b""):
+                    sha256_hash.update(chunk)
+            checksum = sha256_hash.hexdigest()
+
             try:
                 s3_service.upload_file(
                     file_path=tar_path,
                     bucket=settings.S3_BUCKET_DATASETS,
-                    key=s3_key
+                    key=s3_key,
+                    content_type="application/gzip"
                 )
-            except Exception:
-                # Local mock mode fallback
-                pass
+            except Exception as e:
+                if settings.S3_STRICT_VERIFY or settings.is_production:
+                    raise
+                logger.warning(f"S3 upload skipped in development mode ({e}); manifest archive generated.")
 
-        return s3_key
+        return ExportPackageResult(
+            s3_bucket=settings.S3_BUCKET_DATASETS,
+            s3_key=s3_key,
+            checksum_sha256=checksum,
+            file_size_bytes=file_size,
+            total_episodes=manifest_data["dataset_info"]["total_episodes"]
+        )
+
+    def build_export_archive(
+        self,
+        db: Session,
+        dataset: Dataset,
+        version: DatasetVersion,
+        format_type: str = "JSON_MANIFEST"
+    ) -> str:
+        """Backward-compatible helper returning only the S3 key."""
+        return self.build_export_package(db, dataset, version, format_type).s3_key
 
 
 dataset_export_service = DatasetExportService()

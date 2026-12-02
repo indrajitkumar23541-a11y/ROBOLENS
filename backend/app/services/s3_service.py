@@ -22,7 +22,7 @@ class S3Service:
         boto_config = Config(
             signature_version="s3v4",
             connect_timeout=2,
-            read_timeout=2,
+            read_timeout=5,
             retries={"max_attempts": 2, "mode": "standard"},
             s3={"addressing_style": "path"}
         )
@@ -43,10 +43,7 @@ class S3Service:
         expires_in: int = 3600,
         content_type: str = "video/mp4"
     ) -> str:
-        """
-        Generate short-lived presigned PUT URL allowing mobile app
-        to upload video directly to object storage.
-        """
+        """Generate short-lived presigned PUT URL for direct mobile upload."""
         try:
             url = self.client.generate_presigned_url(
                 ClientMethod="put_object",
@@ -57,8 +54,6 @@ class S3Service:
                 },
                 ExpiresIn=expires_in
             )
-            # If public endpoint is configured differently from internal container endpoint,
-            # swap internal host for public host
             if self.public_endpoint_url and self.endpoint_url and self.public_endpoint_url != self.endpoint_url:
                 url = url.replace(self.endpoint_url, self.public_endpoint_url)
             return url
@@ -67,10 +62,7 @@ class S3Service:
             raise
 
     def verify_object_exists(self, bucket: str, key: str) -> Optional[Dict[str, Any]]:
-        """
-        Verify that uploaded video exists in S3 and retrieve its size and metadata.
-        Returns None if object does not exist.
-        """
+        """Verify that uploaded object exists in S3 and retrieve metadata."""
         try:
             response = self.client.head_object(Bucket=bucket, Key=key)
             return {
@@ -86,6 +78,24 @@ class S3Service:
                 return None
             logger.error(f"S3 head_object error for {bucket}/{key}: {e}")
             raise
+
+    def upload_file(
+        self,
+        file_path: str,
+        bucket: str,
+        key: str,
+        content_type: Optional[str] = None
+    ) -> None:
+        """Upload a local file to S3/MinIO."""
+        extra_args = {"ContentType": content_type} if content_type else None
+        if extra_args:
+            self.client.upload_file(file_path, bucket, key, ExtraArgs=extra_args)
+        else:
+            self.client.upload_file(file_path, bucket, key)
+
+    def download_file(self, bucket: str, key: str, dest_path: str) -> None:
+        """Download an object from S3/MinIO to a local destination path."""
+        self.client.download_file(bucket, key, dest_path)
 
     def generate_presigned_download_url(
         self,

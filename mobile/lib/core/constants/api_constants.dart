@@ -8,11 +8,21 @@ class ApiConstants {
   static const String register = "/auth/register";
   static const String login = "/auth/login";
   static const String refresh = "/auth/refresh";
+  static const String logout = "/auth/logout";
   static const String profile = "/auth/users/me";
+  static const String forgotPassword = "/auth/forgot-password";
+  static const String verifyOtp = "/auth/verify-otp";
+  static const String resetPassword = "/auth/reset-password";
 
   // Task endpoints
   static const String tasks = "/tasks";
 
   // Submission & Upload endpoints
   static const String submissions = "/submissions";
+
+  // Reviews endpoints
+  static const String reviews = "/reviews";
+
+  // Datasets endpoints
+  static const String datasets = "/datasets";
 }

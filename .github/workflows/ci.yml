@@ -27,6 +27,12 @@ jobs:
           pip install -r backend/requirements.txt
           pip install pytest pytest-asyncio httpx opencv-python-headless
 
+      - name: Verify Alembic Migrations
+        run: |
+          cd backend
+          DATABASE_URL=sqlite:///./ci_migration_check.db alembic upgrade head
+          rm -f ci_migration_check.db
+
       - name: Run Backend & AI Worker Pytest Suite
         run: |
           python -m pytest -c backend/pytest.ini backend/tests -v

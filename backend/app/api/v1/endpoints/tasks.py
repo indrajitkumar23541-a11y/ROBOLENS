@@ -1,5 +1,5 @@
-from typing import Any, List
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Any, List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -9,15 +9,16 @@ from app.models.user import User, UserRole
 from app.schemas.task import TaskResponse, TaskDetail, TaskEligibility, TaskCreate
 from app.schemas.common import ApiResponse
 from app.api.deps import get_current_active_user, require_role
+from app.services.audit_service import record_audit_event
 
 router = APIRouter()
 
 
 @router.get("", response_model=ApiResponse[List[TaskResponse]])
 def list_tasks(
-    category: str = None,
-    skip: int = 0,
-    limit: int = 50,
+    category: Optional[str] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ) -> Any:
@@ -25,7 +26,7 @@ def list_tasks(
     query = db.query(Task).filter(Task.status == TaskStatus.ACTIVE)
     if category:
         query = query.filter(Task.category == category)
-    tasks = query.offset(skip).limit(limit).all()
+    tasks = query.order_by(Task.created_at.desc()).offset(skip).limit(limit).all()
     return ApiResponse(data=tasks)
 
 
@@ -58,7 +59,7 @@ def check_task_eligibility(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Task not found"
         )
-    
+
     if task.status != TaskStatus.ACTIVE:
         return ApiResponse(
             data=TaskEligibility(
@@ -68,8 +69,7 @@ def check_task_eligibility(
                 remaining_submissions=0
             )
         )
-    
-    # Check total submissions count
+
     current_count = db.query(Submission).filter(Submission.task_id == task_id).count()
     remaining = max(0, task.max_submissions - current_count)
     if remaining <= 0:
@@ -95,6 +95,7 @@ def check_task_eligibility(
 @router.post("", response_model=ApiResponse[TaskDetail], status_code=status.HTTP_201_CREATED)
 def create_task(
     task_in: TaskCreate,
+    request: Request,
     db: Session = Depends(get_db),
     admin_user: User = Depends(require_role(UserRole.ADMIN))
 ) -> Any:
@@ -112,6 +113,16 @@ def create_task(
         version=1
     )
     db.add(task)
+    db.flush()
+    record_audit_event(
+        db,
+        action="TASK_CREATED",
+        resource_type="task",
+        resource_id=task.id,
+        user_id=admin_user.id,
+        details={"title": task.title, "category": task.category, "max_submissions": task.max_submissions},
+        request=request
+    )
     db.commit()
     db.refresh(task)
     return ApiResponse(data=task)

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../task_discovery/models/task_model.dart';
 import '../../video_preview/screens/video_preview_screen.dart';
 
@@ -32,10 +33,8 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
     });
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        _secondsElapsed++;
-      });
-      // Stop automatically if exceeding maximum limit
+      if (!mounted) return;
+      setState(() => _secondsElapsed++);
       if (_secondsElapsed >= widget.task.expectedDurationMax) {
         _stopRecording();
       }
@@ -44,9 +43,7 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
 
   void _stopRecording() {
     _timer?.cancel();
-    setState(() {
-      _isRecording = false;
-    });
+    setState(() => _isRecording = false);
 
     if (_secondsElapsed < widget.task.expectedDurationMin) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -54,17 +51,15 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
           content: Text(
             'Recording too short (${_secondsElapsed}s). Minimum required is ${widget.task.expectedDurationMin}s.',
           ),
-          backgroundColor: Colors.orangeAccent,
         ),
       );
       return;
     }
 
-    // Navigate to preview screen with simulated/actual recording path
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => VideoPreviewScreen(
+        builder: (_) => VideoPreviewScreen(
           task: widget.task,
           durationSeconds: _secondsElapsed,
           videoPath: '/data/user/0/robolens/cache/recording_${DateTime.now().millisecondsSinceEpoch}.mp4',
@@ -81,9 +76,9 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
 
   Color _getTimerColor() {
     if (!_isRecording) return Colors.white;
-    if (_secondsElapsed < widget.task.expectedDurationMin) return Colors.amber;
-    if (_secondsElapsed <= widget.task.expectedDurationMax) return const Color(0xFF00E676);
-    return Colors.redAccent;
+    if (_secondsElapsed < widget.task.expectedDurationMin) return RoboColors.amber;
+    if (_secondsElapsed <= widget.task.expectedDurationMax) return RoboColors.emerald;
+    return RoboColors.coral;
   }
 
   @override
@@ -95,137 +90,117 @@ class _CameraRecordingScreenState extends State<CameraRecordingScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            // Camera Viewfinder Simulation / Overlay
             Container(
               width: double.infinity,
               height: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFF161B22),
-                border: Border.all(color: const Color(0xFF30363D)),
+              color: RoboColors.bgCanvas,
+              child: Center(
+                child: Container(
+                  width: 280,
+                  height: 280,
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: RoboColors.coral.withOpacity(0.75),
+                      width: 2,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Keep hands & target objects\ninside the frame',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: RoboColors.coralBright,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
-              child: Stack(
-                alignment: Alignment.center,
+            ),
+
+            // Top HUD
+            Positioned(
+              top: 14,
+              left: 16,
+              right: 16,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Framing Guidance Box
+                  CircleAvatar(
+                    backgroundColor: RoboColors.bgSurface.withOpacity(0.85),
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
                   Container(
-                    width: 280,
-                    height: 280,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: const Color(0xFF00E5FF).withOpacity(0.6),
-                        width: 2,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
+                      color: RoboColors.bgSurface.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: _getTimerColor()),
                     ),
-                    child: Center(
-                      child: Text(
-                        'Keep hands & objects inside frame',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: const Color(0xFF00E5FF).withOpacity(0.8),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Top Status Header
-                  Positioned(
-                    top: 16,
-                    left: 16,
-                    right: 16,
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Colors.white),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        // Timer Indicator
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          width: 9,
+                          height: 9,
                           decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.7),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: _getTimerColor()),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: _isRecording ? Colors.red : Colors.grey,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${(_secondsElapsed ~/ 60).toString().padLeft(2, '0')}:${(_secondsElapsed % 60).toString().padLeft(2, '0')} / ${task.expectedDurationMin}-${task.expectedDurationMax}s',
-                                style: TextStyle(
-                                  color: _getTimerColor(),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
+                            color: _isRecording ? RoboColors.coral : RoboColors.textMuted,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 48), // Balance spacing
+                        const SizedBox(width: 8),
+                        Text(
+                          '${_secondsElapsed}s / ${task.expectedDurationMax}s',
+                          style: TextStyle(
+                            color: _getTimerColor(),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 40),
+                ],
+              ),
+            ),
 
-                  // Bottom Controls
-                  Positioned(
-                    bottom: 24,
-                    left: 20,
-                    right: 20,
-                    child: Column(
-                      children: [
-                        Text(
-                          task.title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
+            // Bottom Shutter Controls
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: 28,
+              child: Column(
+                children: [
+                  Text(
+                    task.title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  GestureDetector(
+                    onTap: _toggleRecording,
+                    child: Container(
+                      width: 78,
+                      height: 78,
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 4),
+                      ),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        decoration: BoxDecoration(
+                          color: RoboColors.coral,
+                          borderRadius: BorderRadius.circular(_isRecording ? 14 : 999),
                         ),
-                        const SizedBox(height: 16),
-                        GestureDetector(
-                          onTap: _toggleRecording,
-                          child: Container(
-                            width: 76,
-                            height: 76,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 4),
-                            ),
-                            child: Center(
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                width: _isRecording ? 30 : 58,
-                                height: _isRecording ? 30 : 58,
-                                decoration: BoxDecoration(
-                                  color: Colors.redAccent,
-                                  borderRadius: BorderRadius.circular(_isRecording ? 8 : 29),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _isRecording ? 'TAP TO FINISH DEMONSTRATION' : 'TAP TO START RECORDING',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            letterSpacing: 1,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ],

@@ -1,10 +1,11 @@
 import uuid
 from typing import Any, List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.metrics import metrics_registry
 from app.models.task import Task, TaskStatus
 from app.models.submission import Submission, SubmissionStatus, MediaAsset, AssetType, AssetStatus
 from app.models.consent import Consent
@@ -27,6 +28,8 @@ from app.schemas.upload import (
 )
 from app.schemas.common import ApiResponse
 from app.services.s3_service import s3_service
+from app.services.audit_service import record_audit_event
+from app.services.pipeline_dispatcher import dispatch_submission_pipeline
 from app.api.deps import get_current_active_user
 
 router = APIRouter()
@@ -36,23 +39,34 @@ uploads_router = APIRouter()
 @router.post("", response_model=ApiResponse[SubmissionResponse], status_code=status.HTTP_201_CREATED)
 def create_submission(
     submission_in: SubmissionCreate,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ) -> Any:
-    """Create a new recording submission episode for a task."""
+    """Create a new recording submission episode for a task with quota & consent enforcement."""
     task = db.query(Task).filter(Task.id == submission_in.task_id).first()
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     if task.status != TaskStatus.ACTIVE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Task is not currently active")
-    
+
     if not submission_in.consent_agreed:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Explicit consent agreement is required to submit recordings."
         )
 
-    # Create submission record
+    # Enforce submission quota before accepting new episode
+    active_sub_count = db.query(Submission).filter(
+        Submission.task_id == task.id,
+        Submission.status != SubmissionStatus.CANCELLED
+    ).count()
+    if active_sub_count >= task.max_submissions:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Task has reached its maximum submission quota."
+        )
+
     submission = Submission(
         task_id=task.id,
         user_id=current_user.id,
@@ -61,9 +75,8 @@ def create_submission(
         task_version=task.version
     )
     db.add(submission)
-    db.flush()  # Generate submission.id
+    db.flush()
 
-    # Create consent record linked to user and submission
     consent = Consent(
         user_id=current_user.id,
         submission_id=submission.id,
@@ -72,16 +85,26 @@ def create_submission(
         policy_version=submission_in.policy_version
     )
     db.add(consent)
+    record_audit_event(
+        db,
+        action="SUBMISSION_CREATED",
+        resource_type="submission",
+        resource_id=submission.id,
+        user_id=current_user.id,
+        details={"task_id": task.id, "policy_version": submission_in.policy_version},
+        request=request
+    )
     db.commit()
     db.refresh(submission)
+    metrics_registry.inc_event("submissions_created")
 
     return ApiResponse(data=submission)
 
 
 @router.get("", response_model=ApiResponse[SubmissionList])
 def list_my_submissions(
-    skip: int = 0,
-    limit: int = 20,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ) -> Any:
@@ -89,7 +112,7 @@ def list_my_submissions(
     query = db.query(Submission).filter(Submission.user_id == current_user.id)
     total = query.count()
     items = query.order_by(Submission.created_at.desc()).offset(skip).limit(limit).all()
-    
+
     return ApiResponse(
         data=SubmissionList(
             items=items,
@@ -110,11 +133,10 @@ def get_submission(
     submission = db.query(Submission).filter(Submission.id == submission_id).first()
     if not submission:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
-    
-    # Ownership verification
-    if submission.user_id != current_user.id and current_user.role != UserRole.ADMIN:
+
+    if submission.user_id != current_user.id and current_user.role not in [UserRole.REVIEWER, UserRole.ADMIN]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
-    
+
     return ApiResponse(data=submission)
 
 
@@ -127,24 +149,22 @@ def create_upload_session(
 ) -> Any:
     """
     Create a direct-to-S3 upload session with a short-lived presigned PUT URL.
-    The mobile app uploads the video directly to object storage.
     """
     submission = db.query(Submission).filter(Submission.id == submission_id).first()
     if not submission:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
     if submission.user_id != current_user.id and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
-    
+
     if submission.status not in [SubmissionStatus.DRAFT, SubmissionStatus.UPLOADING, SubmissionStatus.FAILED]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot upload video in current status: {submission.status}"
         )
-    
+
     upload_session_id = str(uuid.uuid4())
     s3_key = f"raw/{submission.task_id}/{submission.episode_id}/{upload_session_id}_{upload_in.file_name}"
-    
-    # Generate presigned upload URL
+
     try:
         presigned_url = s3_service.generate_presigned_upload_url(
             bucket=settings.S3_BUCKET_RAW,
@@ -152,11 +172,14 @@ def create_upload_session(
             expires_in=settings.S3_PRESIGNED_URL_EXPIRE_SECONDS,
             content_type=upload_in.mime_type
         )
-    except Exception as e:
-        # Fallback in local development if S3 is not yet connected
+    except Exception:
+        if settings.S3_STRICT_VERIFY or settings.is_production:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Object storage unavailable for upload session creation"
+            )
         presigned_url = f"http://localhost:9000/{settings.S3_BUCKET_RAW}/{s3_key}?presigned=mock"
 
-    # Create MediaAsset record
     media_asset = MediaAsset(
         submission_id=submission.id,
         asset_type=AssetType.RAW_VIDEO,
@@ -189,43 +212,92 @@ def create_upload_session(
 def complete_upload(
     upload_id: str,
     complete_in: UploadCompleteRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ) -> Any:
     """
     Finalize an upload session:
-    1. Verify file exists in object storage and size matches.
+    1. Verify file exists in object storage (strict in production).
     2. Transition submission status to PROCESSING.
-    3. Triggers asynchronous Temporal workflow.
+    3. Dispatch asynchronous Temporal or background processing pipeline.
     """
     media_asset = db.query(MediaAsset).filter(MediaAsset.upload_session_id == upload_id).first()
     if not media_asset:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Upload session not found")
-    
+
     submission = db.query(Submission).filter(Submission.id == media_asset.submission_id).first()
     if not submission:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Associated submission not found")
-    
+
     if submission.user_id != current_user.id and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
-    # In production, check S3 existence
+    if submission.status not in [SubmissionStatus.UPLOADING, SubmissionStatus.DRAFT, SubmissionStatus.FAILED]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Upload already completed or invalid submission state: {submission.status}"
+        )
+
+    strict_s3 = settings.S3_STRICT_VERIFY or settings.is_production
     try:
         obj_info = s3_service.verify_object_exists(media_asset.s3_bucket, media_asset.s3_key)
         if obj_info:
+            if obj_info["content_length"] <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Uploaded video object is empty (0 bytes)."
+                )
             media_asset.file_size_bytes = obj_info["content_length"]
+            media_asset.status = AssetStatus.VERIFIED
+        elif strict_s3:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded video object was not found in object storage."
+            )
+        else:
             media_asset.status = AssetStatus.UPLOADED
+    except HTTPException:
+        raise
     except Exception:
-        # Development mode bypass if S3 offline
+        if strict_s3:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Could not verify upload in object storage."
+            )
         media_asset.status = AssetStatus.UPLOADED
 
+    if complete_in.actual_file_size:
+        media_asset.file_size_bytes = complete_in.actual_file_size
     if complete_in.checksum_sha256:
-        media_asset.checksum_sha256 = complete_in.checksum_sha256
-    
-    media_asset.status = AssetStatus.VERIFIED
+        if media_asset.checksum_sha256 and media_asset.checksum_sha256.lower() != complete_in.checksum_sha256.lower():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Upload SHA-256 checksum mismatch."
+            )
+        media_asset.checksum_sha256 = complete_in.checksum_sha256.lower()
+
     submission.status = SubmissionStatus.PROCESSING
+    record_audit_event(
+        db,
+        action="UPLOAD_COMPLETED",
+        resource_type="submission",
+        resource_id=submission.id,
+        user_id=current_user.id,
+        details={"upload_id": upload_id, "s3_key": media_asset.s3_key},
+        request=request
+    )
     db.commit()
     db.refresh(submission)
+    metrics_registry.inc_event("uploads_completed")
+
+    background_tasks.add_task(
+        dispatch_submission_pipeline,
+        submission.id,
+        media_asset.s3_bucket,
+        media_asset.s3_key,
+    )
 
     return ApiResponse(data=submission)
 
@@ -233,6 +305,7 @@ def complete_upload(
 @router.post("/{submission_id}/cancel", response_model=ApiResponse[SubmissionResponse])
 def cancel_submission(
     submission_id: str,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ) -> Any:
@@ -242,11 +315,19 @@ def cancel_submission(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
     if submission.user_id != current_user.id and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
-    
+
     if submission.status in [SubmissionStatus.APPROVED, SubmissionStatus.CANCELLED]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot cancel submission in current state")
-    
+
     submission.status = SubmissionStatus.CANCELLED
+    record_audit_event(
+        db,
+        action="SUBMISSION_CANCELLED",
+        resource_type="submission",
+        resource_id=submission.id,
+        user_id=current_user.id,
+        request=request
+    )
     db.commit()
     db.refresh(submission)
     return ApiResponse(data=submission)
@@ -263,7 +344,7 @@ def get_upload_status(
     media_asset = db.query(MediaAsset).filter(MediaAsset.upload_session_id == upload_id).first()
     if not media_asset:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Upload session not found")
-    
+
     submission = db.query(Submission).filter(Submission.id == media_asset.submission_id).first()
     if submission and submission.user_id != current_user.id and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
@@ -289,11 +370,10 @@ def get_submission_processing_status(
     submission = db.query(Submission).filter(Submission.id == submission_id).first()
     if not submission:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
-    
-    if submission.user_id != current_user.id and current_user.role != UserRole.ADMIN:
+
+    if submission.user_id != current_user.id and current_user.role not in [UserRole.REVIEWER, UserRole.ADMIN]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
-    # Map status to processing stage
     stage_map = {
         SubmissionStatus.DRAFT: "RECEIVE_VERIFY",
         SubmissionStatus.UPLOADING: "RECEIVE_VERIFY",
@@ -305,7 +385,6 @@ def get_submission_processing_status(
         SubmissionStatus.CANCELLED: "CANCELLED"
     }
     current_stage = stage_map.get(submission.status, "PREPROCESS")
-
     annotations_count = db.query(Annotation).filter(Annotation.submission_id == submission.id).count()
 
     return ApiResponse(
@@ -358,5 +437,3 @@ def get_submission_annotations(
         Annotation.submission_id == submission_id
     ).order_by(Annotation.start_time_ms.asc()).all()
     return ApiResponse(data=annotations)
-
-

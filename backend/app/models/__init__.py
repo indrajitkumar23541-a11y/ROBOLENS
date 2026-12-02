@@ -5,7 +5,14 @@ from app.models.submission import Submission, SubmissionStatus, MediaAsset, Asse
 from app.models.annotation import Annotation, AnnotationSource
 from app.models.review import QualityReview, ReviewDecision
 from app.models.consent import Consent
-from app.models.dataset import Dataset, DatasetVersion, DatasetVersionStatus, DatasetItem
+from app.models.dataset import (
+    Dataset,
+    DatasetVersion,
+    DatasetVersionStatus,
+    DatasetItem,
+    DatasetExport,
+    ExportStatus,
+)
 from app.models.audit import AuditLog
 
 __all__ = [
@@ -30,5 +37,7 @@ __all__ = [
     "DatasetVersion",
     "DatasetVersionStatus",
     "DatasetItem",
+    "DatasetExport",
+    "ExportStatus",
     "AuditLog"
 ]

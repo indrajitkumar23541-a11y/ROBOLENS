@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 import 'core/networking/api_client.dart';
 import 'core/storage/token_storage.dart';
-import 'features/authentication/screens/login_screen.dart';
+import 'core/theme/app_theme.dart';
+import 'core/widgets/robolens_widgets.dart';
+import 'features/authentication/screens/create_pin_screen.dart';
+import 'features/authentication/screens/lets_you_in_screen.dart';
+import 'features/feed/screens/vertical_feed_screen.dart';
+import 'features/onboarding/screens/choose_interest_screen.dart';
+import 'features/onboarding/screens/fill_profile_screen.dart';
+import 'features/onboarding/screens/onboarding_screen.dart';
+import 'features/onboarding/screens/splash_screen.dart';
+import 'features/recording/screens/camera_recording_screen.dart';
+import 'features/submissions/models/submission_model.dart';
 import 'features/task_discovery/models/task_model.dart';
 import 'features/task_instructions/screens/task_detail_screen.dart';
-import 'features/submissions/models/submission_model.dart';
 
 void main() {
   runApp(const RoboLensApp());
@@ -18,93 +27,14 @@ class RoboLensApp extends StatelessWidget {
     return MaterialApp(
       title: 'ROBOLENS',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF070B14),
-        primaryColor: const Color(0xFF0066FF),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF0066FF),
-          secondary: Color(0xFF00E676),
-          surface: Color(0xFF0E1424),
-          background: Color(0xFF070B14),
-        ),
-        cardTheme: CardTheme(
-          color: const Color(0xFF131B2E),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFF1E293B), width: 1),
-          ),
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF161B22),
-          elevation: 0,
-          centerTitle: true,
-          titleTextStyle: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
-            color: Colors.white,
-          ),
-        ),
-      ),
-      home: const AuthGate(),
-    );
-  }
-}
-
-class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
-
-  @override
-  State<AuthGate> createState() => _AuthGateState();
-}
-
-class _AuthGateState extends State<AuthGate> {
-  bool _isAuthenticated = false;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkExistingAuth();
-  }
-
-  Future<void> _checkExistingAuth() async {
-    final token = await TokenStorage.getAccessToken();
-    setState(() {
-      _isAuthenticated = token != null;
-      _isLoading = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0D1117),
-        body: Center(child: CircularProgressIndicator(color: Color(0xFF00E5FF))),
-      );
-    }
-
-    if (!_isAuthenticated) {
-      return LoginScreen(
-        onLoginSuccess: () => setState(() => _isAuthenticated = true),
-      );
-    }
-
-    return MainNavigationScreen(
-      onLogout: () async {
-        await TokenStorage.clearTokens();
-        setState(() => _isAuthenticated = false);
-      },
+      theme: AppTheme.darkTheme,
+      home: const SplashScreen(),
     );
   }
 }
 
 class MainNavigationScreen extends StatefulWidget {
-  final VoidCallback onLogout;
-
-  const MainNavigationScreen({super.key, required this.onLogout});
+  const MainNavigationScreen({super.key});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -113,45 +43,178 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
 
+  void _openQuickCapture() {
+    final defaultTask = TaskModel(
+      id: 'task_cup_manipulation_v1',
+      title: 'Tabletop Cup Pick & Place',
+      category: 'tabletop_manipulation',
+      description: 'Pick cup from table, rotate 90°, and place gently into tray.',
+      instructions_md: 'Frame 30° from above. Grasp firmly.',
+      expectedDurationMin: 8,
+      expectedDurationMax: 35,
+      rewardAmount: 150,
+      status: 'ACTIVE',
+      version: 1,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CameraRecordingScreen(task: defaultTask),
+      ),
+    );
+  }
+
+  Future<void> _handleLogout() async {
+    await ApiClient().logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LetsYouInScreen()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isTablet = ResponsiveFrame.isTablet(context);
+
     final screens = [
+      const VerticalFeedScreen(),
       const TaskDiscoveryScreen(),
+      const SizedBox.shrink(),
       const SubmissionsListScreen(),
-      ProfileScreen(onLogout: widget.onLogout),
+      ProfileScreen(onLogout: _handleLogout),
     ];
 
+    if (isTablet) {
+      return Scaffold(
+        backgroundColor: RoboColors.bgCanvas,
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: _currentIndex == 2 ? 0 : _currentIndex,
+              onDestinationSelected: (idx) {
+                if (idx == 2) {
+                  _openQuickCapture();
+                } else {
+                  setState(() => _currentIndex = idx);
+                }
+              },
+              backgroundColor: RoboColors.bgSurface,
+              indicatorColor: RoboColors.coralSoft,
+              selectedIconTheme: const IconThemeData(color: RoboColors.coral),
+              unselectedIconTheme: const IconThemeData(color: RoboColors.textMuted),
+              labelType: NavigationRailLabelType.all,
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: Text('Home'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.explore_outlined),
+                  selectedIcon: Icon(Icons.explore_rounded),
+                  label: Text('Tasks'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.add_box_rounded, color: RoboColors.coral),
+                  label: Text('Record'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.inbox_outlined),
+                  selectedIcon: Icon(Icons.inbox_rounded),
+                  label: Text('Uploads'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: Text('Profile'),
+                ),
+              ],
+            ),
+            const VerticalDivider(width: 1, color: RoboColors.borderSubtle),
+            Expanded(child: screens[_currentIndex]),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
+      backgroundColor: RoboColors.bgCanvas,
       body: screens[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        backgroundColor: const Color(0xFF161B22),
-        indicatorColor: const Color(0xFF00E5FF).withOpacity(0.2),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore, color: Color(0xFF00E5FF)),
-            label: 'Explore Tasks',
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: RoboColors.bgCanvas,
+          border: Border(top: BorderSide(color: RoboColors.borderSubtle)),
+        ),
+        child: SafeArea(
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _bottomTab(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
+                _bottomTab(1, Icons.explore_outlined, Icons.explore_rounded, 'Discover'),
+                GestureDetector(
+                  onTap: _openQuickCapture,
+                  child: Container(
+                    width: 48,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: RoboColors.coral,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: RoboColors.coral.withOpacity(0.4),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
+                  ),
+                ),
+                _bottomTab(3, Icons.inbox_outlined, Icons.inbox_rounded, 'Inbox'),
+                _bottomTab(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history, color: Color(0xFF00E5FF)),
-            label: 'My Submissions',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person, color: Color(0xFF00E5FF)),
-            label: 'Profile',
-          ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bottomTab(int idx, IconData icon, IconData activeIcon, String label) {
+    final active = _currentIndex == idx;
+    return InkWell(
+      onTap: () => setState(() => _currentIndex = idx),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              active ? activeIcon : icon,
+              color: active ? RoboColors.coral : RoboColors.textMuted,
+              size: 22,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: active ? RoboColors.coral : RoboColors.textMuted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// 1. Task Discovery Screen (Dynamic from FastAPI Backend)
+// 1. Task Discovery Screen (Filtered by Interests + Live Backend)
 // ---------------------------------------------------------------------------
 class TaskDiscoveryScreen extends StatefulWidget {
   const TaskDiscoveryScreen({super.key});
@@ -163,8 +226,9 @@ class TaskDiscoveryScreen extends StatefulWidget {
 class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
   final _apiClient = ApiClient();
   List<TaskModel> _tasks = [];
+  List<String> _interests = [];
+  String _selectedCat = 'ALL';
   bool _isLoading = true;
-  String? _error;
 
   @override
   void initState() {
@@ -173,26 +237,19 @@ class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
   }
 
   Future<void> _loadTasks() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-
+    setState(() => _isLoading = true);
+    final interests = await TokenStorage.getInterests();
     final res = await _apiClient.getTasks();
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-        if (res.success && res.data != null) {
-          _tasks = res.data!;
-        } else {
-          _error = res.errorMessage ?? 'Could not load tasks';
-          // Fallback static tasks if local server isn't running on device yet
-          if (_tasks.isEmpty) {
-            _tasks = _getFallbackTasks();
-          }
-        }
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _interests = interests;
+      _isLoading = false;
+      if (res.success && res.data != null && res.data!.isNotEmpty) {
+        _tasks = res.data!;
+      } else {
+        _tasks = _getFallbackTasks();
+      }
+    });
   }
 
   List<TaskModel> _getFallbackTasks() {
@@ -238,146 +295,187 @@ class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final categories = ['ALL', ...{for (final t in _tasks) t.category}];
+    final filtered = _tasks.where((t) {
+      if (_selectedCat != 'ALL') return t.category == _selectedCat;
+      return true;
+    }).toList();
+
     return Scaffold(
+      backgroundColor: RoboColors.bgCanvas,
       appBar: AppBar(
-        title: const Text('ROBOLENS — TASKS'),
+        title: const Text('Discover Tasks'),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadTasks),
+          IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadTasks),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadTasks,
-        color: const Color(0xFF00E5FF),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Hero Banner
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF00E5FF), Color(0xFF0091EA)],
+      body: ResponsiveFrame(
+        tabletMaxWidth: 780,
+        child: RefreshIndicator(
+          onRefresh: _loadTasks,
+          color: RoboColors.coral,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [RoboColors.coral, RoboColors.coralBright],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Every Action Teaches AI.',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Every Action Teaches AI.',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 6),
-                  Text(
-                    'Record real-world human task demonstrations to train next-generation Robotics & Physical AI models.',
-                    style: TextStyle(color: Colors.black87, fontSize: 13, height: 1.3),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      _interests.isNotEmpty
+                          ? 'Personalized for ${_interests.length} selected robotics domains.'
+                          : 'Record real-world human demonstrations for Physical AI training.',
+                      style: TextStyle(color: Colors.white.withOpacity(0.92), fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Available Data Collection Tasks',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 16),
 
-            if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(40),
-                  child: CircularProgressIndicator(color: Color(0xFF00E5FF)),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: categories.map((cat) {
+                    final active = _selectedCat == cat;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedCat = cat),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: active ? RoboColors.coral : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: RoboColors.coral),
+                          ),
+                          child: Text(
+                            cat.replaceAll('_', ' ').toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: active ? Colors.white : RoboColors.coral,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
-              )
-            else
-              ..._tasks.map(
-                (task) => Card(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF21262D),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                task.category.toUpperCase().replaceAll('_', ' '),
-                                style: const TextStyle(
-                                  color: Color(0xFF00E5FF),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+              ),
+              const SizedBox(height: 16),
+
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Center(child: CoralDottedSpinner()),
+                )
+              else
+                ...filtered.map(
+                  (task) => Card(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: RoboColors.coralSoft,
+                                  borderRadius: BorderRadius.circular(999),
                                 ),
-                              ),
-                            ),
-                            Text(
-                              '₹${task.rewardAmount.toInt()}',
-                              style: const TextStyle(
-                                color: Color(0xFF00E676),
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          task.title,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          task.description,
-                          style: const TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.timer_outlined, size: 14, color: Colors.white54),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${task.expectedDurationMin}-${task.expectedDurationMax}s',
-                                  style: const TextStyle(color: Colors.white54, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                            ElevatedButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => TaskDetailScreen(task: task),
+                                child: Text(
+                                  task.category.toUpperCase().replaceAll('_', ' '),
+                                  style: const TextStyle(
+                                    color: RoboColors.coralBright,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
                                   ),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF00E5FF),
-                                foregroundColor: Colors.black,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
                               ),
-                              child: const Text('View Guidelines', style: TextStyle(fontWeight: FontWeight.bold)),
-                            ),
-                          ],
-                        ),
-                      ],
+                              Text(
+                                '₹${task.rewardAmount.toInt()}',
+                                style: const TextStyle(
+                                  color: RoboColors.emerald,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            task.title,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            task.description,
+                            style: const TextStyle(color: RoboColors.textSecondary, fontSize: 13),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.timer_outlined, size: 15, color: RoboColors.textMuted),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${task.expectedDurationMin}–${task.expectedDurationMax}s',
+                                    style: const TextStyle(color: RoboColors.textMuted, fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                              ElevatedButton(
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => TaskDetailScreen(task: task),
+                                    ),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: RoboColors.coral,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'View & Record',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -385,7 +483,7 @@ class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Submissions Screen
+// 2. Submissions Inbox Screen
 // ---------------------------------------------------------------------------
 class SubmissionsListScreen extends StatefulWidget {
   const SubmissionsListScreen({super.key});
@@ -421,160 +519,337 @@ class _SubmissionsListScreenState extends State<SubmissionsListScreen> {
   Color _getStatusColor(String status) {
     switch (status.toUpperCase()) {
       case 'APPROVED':
-        return const Color(0xFF00E676);
+        return RoboColors.emerald;
       case 'PROCESSING':
-        return const Color(0xFF00E5FF);
+        return RoboColors.coral;
       case 'IN_REVIEW':
-        return Colors.amber;
+        return RoboColors.amber;
       case 'REJECTED':
       case 'FAILED':
         return Colors.redAccent;
       default:
-        return Colors.grey;
+        return RoboColors.textMuted;
     }
+  }
+
+  Future<void> _inspectSubmission(SubmissionModel s) async {
+    final annRes = await _apiClient.getSubmissionAnnotations(s.id);
+    if (!mounted) return;
+    final annos = annRes.data ?? [];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: RoboColors.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Episode ${s.episodeId.substring(0, 8)} · ${s.status}',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text('Task ID: ${s.taskId}', style: const TextStyle(color: RoboColors.textMuted, fontSize: 12.5)),
+            const Divider(height: 22, color: RoboColors.borderSubtle),
+            if (annos.isEmpty)
+              const Text(
+                'No AI or human action segments generated yet.',
+                style: TextStyle(color: RoboColors.textSecondary, fontSize: 13),
+              )
+            else
+              ...annos.take(5).map((a) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${a['label']} (${a['start_time_ms']}–${a['end_time_ms']}ms)',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          a['source'] ?? 'AI_GENERATED',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: a['source'] == 'HUMAN_VERIFIED'
+                                ? RoboColors.emerald
+                                : RoboColors.coralBright,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: RoboColors.bgCanvas,
       appBar: AppBar(
-        title: const Text('MY SUBMISSIONS'),
+        title: const Text('Submissions Inbox'),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadSubmissions),
+          IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadSubmissions),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadSubmissions,
-        color: const Color(0xFF00E5FF),
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFF00E5FF)))
-            : _submissions.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.video_library_outlined, size: 60, color: Colors.white24),
-                          SizedBox(height: 12),
-                          Text(
-                            'No recorded demonstrations yet.',
-                            style: TextStyle(color: Colors.white70, fontSize: 15),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Select a task from "Explore Tasks" to begin recording.',
-                            style: TextStyle(color: Colors.white38, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _submissions.length,
-                    itemBuilder: (context, index) {
-                      final s = _submissions[index];
-                      final color = _getStatusColor(s.status);
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.all(16),
-                          title: Text(
-                            'Episode ${s.episodeId.substring(0, 8)}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text('Task ID: ${s.taskId}'),
-                          ),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: color.withOpacity(0.15),
-                              border: Border.all(color: color),
-                              borderRadius: BorderRadius.circular(6),
+      body: ResponsiveFrame(
+        tabletMaxWidth: 780,
+        child: RefreshIndicator(
+          onRefresh: _loadSubmissions,
+          color: RoboColors.coral,
+          child: _isLoading
+              ? const Center(child: CoralDottedSpinner())
+              : _submissions.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.video_library_outlined, size: 60, color: Colors.white24),
+                            SizedBox(height: 12),
+                            Text(
+                              'No recorded demonstrations yet.',
+                              style: TextStyle(color: RoboColors.textSecondary, fontSize: 15),
                             ),
-                            child: Text(
-                              s.status,
-                              style: TextStyle(
-                                color: color,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
+                            SizedBox(height: 6),
+                            Text(
+                              'Tap the coral + button below to record your first task.',
+                              style: TextStyle(color: RoboColors.textMuted, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _submissions.length,
+                      itemBuilder: (context, index) {
+                        final s = _submissions[index];
+                        final color = _getStatusColor(s.status);
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: ListTile(
+                            onTap: () => _inspectSubmission(s),
+                            contentPadding: const EdgeInsets.all(16),
+                            title: Text(
+                              'Episode ${s.episodeId.substring(0, 8)}',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text('Task: ${s.taskId}'),
+                            ),
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: color.withOpacity(0.15),
+                                border: Border.all(color: color),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                s.status,
+                                style: TextStyle(
+                                  color: color,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
+        ),
       ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// 3. Contributor Profile Screen
+// 3. Contributor Profile & Security Settings Screen
 // ---------------------------------------------------------------------------
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final VoidCallback onLogout;
 
   const ProfileScreen({super.key, required this.onLogout});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _apiClient = ApiClient();
+  String _name = 'Verified Contributor';
+  String _email = '';
+  String _role = 'CONTRIBUTOR';
+  List<String> _interests = [];
+  bool _hasPin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final res = await _apiClient.getProfile();
+    final interests = await TokenStorage.getInterests();
+    final pin = await TokenStorage.getPin();
+    if (!mounted) return;
+    setState(() {
+      _interests = interests;
+      _hasPin = pin != null && pin.isNotEmpty;
+      if (res.success && res.data != null) {
+        _name = res.data!['full_name'] ?? _name;
+        _email = res.data!['email'] ?? '';
+        _role = res.data!['role'] ?? 'CONTRIBUTOR';
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final initial = _name.isNotEmpty ? _name[0].toUpperCase() : 'R';
     return Scaffold(
-      appBar: AppBar(title: const Text('CONTRIBUTOR PROFILE')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Center(
-            child: CircleAvatar(
-              radius: 42,
-              backgroundColor: Color(0xFF00E5FF),
-              child: Icon(Icons.person, size: 48, color: Colors.black),
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Center(
-            child: Text(
-              'Verified Contributor',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const Center(
-            child: Text(
-              'Physical AI Demonstration Contributor',
-              style: TextStyle(color: Colors.white54, fontSize: 13),
-            ),
-          ),
-          const SizedBox(height: 28),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.verified_user_outlined, color: Color(0xFF00E676)),
-                  title: const Text('Training Data Consent'),
-                  subtitle: const Text('Policy v1.0 (Active & Granted)'),
-                  trailing: const Icon(Icons.check_circle, color: Color(0xFF00E676), size: 20),
+      backgroundColor: RoboColors.bgCanvas,
+      appBar: AppBar(title: const Text('Profile & Security')),
+      body: ResponsiveFrame(
+        tabletMaxWidth: 640,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Center(
+              child: CircleAvatar(
+                radius: 46,
+                backgroundColor: RoboColors.coral,
+                child: Text(
+                  initial,
+                  style: const TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                 ),
-                const Divider(height: 1, color: Color(0xFF30363D)),
-                ListTile(
-                  leading: const Icon(Icons.lock_outline, color: Color(0xFF00E5FF)),
-                  title: const Text('Privacy & Direct S3 Storage'),
-                  subtitle: const Text('End-to-End Encrypted Storage'),
-                  trailing: const Icon(Icons.chevron_right),
-                ),
-                const Divider(height: 1, color: Color(0xFF30363D)),
-                ListTile(
-                  leading: const Icon(Icons.logout, color: Colors.redAccent),
-                  title: const Text('Sign Out Session', style: TextStyle(color: Colors.redAccent)),
-                  onTap: onLogout,
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 14),
+            Center(
+              child: Text(
+                _name,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: Text(
+                _email.isNotEmpty ? '$_email · $_role' : _role,
+                style: const TextStyle(color: RoboColors.textMuted, fontSize: 13),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.person_outline_rounded, color: RoboColors.coral),
+                    title: const Text('Fill / Edit Profile'),
+                    subtitle: const Text('Name, handle, phone & workspace region'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FillProfileScreen(
+                            userEmail: _email,
+                            standaloneEdit: true,
+                          ),
+                        ),
+                      );
+                      _loadProfile();
+                    },
+                  ),
+                  const Divider(height: 1, color: RoboColors.borderSubtle),
+                  ListTile(
+                    leading: const Icon(Icons.interests_outlined, color: RoboColors.coral),
+                    title: const Text('Robotics Interests'),
+                    subtitle: Text(
+                      _interests.isEmpty
+                          ? 'Personalize your task feed'
+                          : '${_interests.length} selected domains',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ChooseInterestScreen(standaloneEdit: true),
+                        ),
+                      );
+                      _loadProfile();
+                    },
+                  ),
+                  const Divider(height: 1, color: RoboColors.borderSubtle),
+                  ListTile(
+                    leading: const Icon(Icons.pin_outlined, color: RoboColors.coral),
+                    title: const Text('Security PIN'),
+                    subtitle: Text(_hasPin ? '4-digit PIN active' : 'Set a 4-digit quick-lock PIN'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CreatePinScreen(standaloneEdit: true),
+                        ),
+                      );
+                      _loadProfile();
+                    },
+                  ),
+                  const Divider(height: 1, color: RoboColors.borderSubtle),
+                  ListTile(
+                    leading: const Icon(Icons.slideshow_rounded, color: RoboColors.textSecondary),
+                    title: const Text('Replay Onboarding Tour'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, color: RoboColors.borderSubtle),
+                  ListTile(
+                    leading: const Icon(Icons.logout_rounded, color: RoboColors.coral),
+                    title: const Text(
+                      'Sign Out Session',
+                      style: TextStyle(color: RoboColors.coral, fontWeight: FontWeight.w700),
+                    ),
+                    onTap: widget.onLogout,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 import '../storage/token_storage.dart';
@@ -33,8 +32,61 @@ class ApiClient {
     return headers;
   }
 
+  Future<bool> _tryRefresh() async {
+    final rt = await TokenStorage.getRefreshToken();
+    if (rt == null || rt.isEmpty) return false;
+    try {
+      final url = Uri.parse('$baseUrl${ApiConstants.refresh}');
+      final res = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh_token': rt}),
+      );
+      final body = jsonDecode(res.body);
+      if (res.statusCode == 200 && body['success'] == true) {
+        final data = body['data'];
+        await TokenStorage.saveTokens(
+          accessToken: data['access_token'],
+          refreshToken: data['refresh_token'],
+        );
+        return true;
+      }
+      await TokenStorage.clearTokens();
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<http.Response> _authorizedGet(String path) async {
+    final url = Uri.parse('$baseUrl$path');
+    var res = await http.get(url, headers: await _getHeaders());
+    if (res.statusCode == 401 && await _tryRefresh()) {
+      res = await http.get(url, headers: await _getHeaders());
+    }
+    return res;
+  }
+
+  Future<http.Response> _authorizedPost(String path, Map<String, dynamic> payload) async {
+    final url = Uri.parse('$baseUrl$path');
+    var res = await http.post(url, headers: await _getHeaders(), body: jsonEncode(payload));
+    if (res.statusCode == 401 && await _tryRefresh()) {
+      res = await http.post(url, headers: await _getHeaders(), body: jsonEncode(payload));
+    }
+    return res;
+  }
+
+  Future<http.Response> _authorizedPatch(String path, Map<String, dynamic> payload) async {
+    final url = Uri.parse('$baseUrl$path');
+    var res = await http.patch(url, headers: await _getHeaders(), body: jsonEncode(payload));
+    if (res.statusCode == 401 && await _tryRefresh()) {
+      res = await http.patch(url, headers: await _getHeaders(), body: jsonEncode(payload));
+    }
+    return res;
+  }
+
   // ---------------------------------------------------------------------------
-  // Authentication
+  // Authentication & Recovery
   // ---------------------------------------------------------------------------
   Future<ApiResponse<Map<String, dynamic>>> login({
     required String email,
@@ -42,7 +94,6 @@ class ApiClient {
   }) async {
     try {
       final url = Uri.parse('$baseUrl${ApiConstants.login}');
-      // OAuth2 form URL-encoded login
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
@@ -57,10 +108,11 @@ class ApiClient {
           refreshToken: data['refresh_token'],
         );
         return ApiResponse(success: true, data: data);
-      } else {
-        final msg = body['error']?['message'] ?? 'Authentication failed';
-        return ApiResponse(success: false, errorMessage: msg);
       }
+      return ApiResponse(
+        success: false,
+        errorMessage: body['error']?['message'] ?? 'Authentication failed',
+      );
     } catch (e) {
       return ApiResponse(success: false, errorMessage: 'Network error: $e');
     }
@@ -86,10 +138,115 @@ class ApiClient {
       final body = jsonDecode(response.body);
       if (response.statusCode == 201 && body['success'] == true) {
         return ApiResponse(success: true, data: body['data']);
-      } else {
-        final msg = body['error']?['message'] ?? 'Registration failed';
-        return ApiResponse(success: false, errorMessage: msg);
       }
+      return ApiResponse(
+        success: false,
+        errorMessage: body['error']?['message'] ?? 'Registration failed',
+      );
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Network error: $e');
+    }
+  }
+
+  Future<void> logout() async {
+    try {
+      final rt = await TokenStorage.getRefreshToken();
+      await _authorizedPost(ApiConstants.logout, {'refresh_token': rt});
+    } catch (_) {
+      // Ignore network failure on logout; clear local tokens anyway
+    }
+    await TokenStorage.clearTokens();
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> getProfile() async {
+    try {
+      final response = await _authorizedGet(ApiConstants.profile);
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Profile load failed: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> updateProfile({required String fullName}) async {
+    try {
+      final response = await _authorizedPatch(ApiConstants.profile, {'full_name': fullName});
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Profile update failed: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> forgotPassword({
+    required String email,
+    String channel = 'email',
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl${ApiConstants.forgotPassword}');
+      final response = await http.post(
+        url,
+        headers: await _getHeaders(requireAuth: false),
+        body: jsonEncode({'email': email, 'channel': channel}),
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Network error: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl${ApiConstants.verifyOtp}');
+      final response = await http.post(
+        url,
+        headers: await _getHeaders(requireAuth: false),
+        body: jsonEncode({'email': email, 'otp': otp}),
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message'] ?? 'Invalid OTP');
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Network error: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl${ApiConstants.resetPassword}');
+      final response = await http.post(
+        url,
+        headers: await _getHeaders(requireAuth: false),
+        body: jsonEncode({
+          'email': email,
+          'reset_token': resetToken,
+          'new_password': newPassword,
+        }),
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message'] ?? 'Reset failed');
     } catch (e) {
       return ApiResponse(success: false, errorMessage: 'Network error: $e');
     }
@@ -100,14 +257,10 @@ class ApiClient {
   // ---------------------------------------------------------------------------
   Future<ApiResponse<List<TaskModel>>> getTasks() async {
     try {
-      final url = Uri.parse('$baseUrl${ApiConstants.tasks}');
-      final response = await http.get(url, headers: await _getHeaders());
-
+      final response = await _authorizedGet(ApiConstants.tasks);
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['success'] == true) {
-        final list = (body['data'] as List)
-            .map((item) => TaskModel.fromJson(item))
-            .toList();
+        final list = (body['data'] as List).map((item) => TaskModel.fromJson(item)).toList();
         return ApiResponse(success: true, data: list);
       }
       return ApiResponse(success: false, errorMessage: body['error']?['message']);
@@ -118,9 +271,7 @@ class ApiClient {
 
   Future<ApiResponse<Map<String, dynamic>>> checkTaskEligibility(String taskId) async {
     try {
-      final url = Uri.parse('$baseUrl${ApiConstants.tasks}/$taskId/eligibility');
-      final response = await http.get(url, headers: await _getHeaders());
-
+      final response = await _authorizedGet('${ApiConstants.tasks}/$taskId/eligibility');
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['success'] == true) {
         return ApiResponse(success: true, data: body['data']);
@@ -132,24 +283,18 @@ class ApiClient {
   }
 
   // ---------------------------------------------------------------------------
-  // Submissions & Upload Lifecycle
+  // Submissions, Annotations & Upload Lifecycle
   // ---------------------------------------------------------------------------
   Future<ApiResponse<Map<String, dynamic>>> createSubmission({
     required String taskId,
     bool consentAgreed = true,
   }) async {
     try {
-      final url = Uri.parse('$baseUrl${ApiConstants.submissions}');
-      final response = await http.post(
-        url,
-        headers: await _getHeaders(),
-        body: jsonEncode({
-          'task_id': taskId,
-          'consent_agreed': consentAgreed,
-          'policy_version': '1.0',
-        }),
-      );
-
+      final response = await _authorizedPost(ApiConstants.submissions, {
+        'task_id': taskId,
+        'consent_agreed': consentAgreed,
+        'policy_version': '1.0',
+      });
       final body = jsonDecode(response.body);
       if (response.statusCode == 201 && body['success'] == true) {
         return ApiResponse(success: true, data: body['data']);
@@ -168,18 +313,12 @@ class ApiClient {
     String? checksumSha256,
   }) async {
     try {
-      final url = Uri.parse('$baseUrl${ApiConstants.submissions}/$submissionId/uploads');
-      final response = await http.post(
-        url,
-        headers: await _getHeaders(),
-        body: jsonEncode({
-          'file_name': fileName,
-          'file_size_bytes': fileSizeBytes,
-          'mime_type': mimeType,
-          'checksum_sha256': checksumSha256,
-        }),
-      );
-
+      final response = await _authorizedPost('${ApiConstants.submissions}/$submissionId/uploads', {
+        'file_name': fileName,
+        'file_size_bytes': fileSizeBytes,
+        'mime_type': mimeType,
+        'checksum_sha256': checksumSha256,
+      });
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['success'] == true) {
         return ApiResponse(success: true, data: body['data']);
@@ -196,16 +335,10 @@ class ApiClient {
     int? actualFileSize,
   }) async {
     try {
-      final url = Uri.parse('$baseUrl/uploads/$uploadId/complete');
-      final response = await http.post(
-        url,
-        headers: await _getHeaders(),
-        body: jsonEncode({
-          'checksum_sha256': checksumSha256,
-          'actual_file_size': actualFileSize,
-        }),
-      );
-
+      final response = await _authorizedPost('/uploads/$uploadId/complete', {
+        'checksum_sha256': checksumSha256,
+        'actual_file_size': actualFileSize,
+      });
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['success'] == true) {
         return ApiResponse(success: true, data: body['data']);
@@ -218,9 +351,7 @@ class ApiClient {
 
   Future<ApiResponse<List<SubmissionModel>>> getMySubmissions() async {
     try {
-      final url = Uri.parse('$baseUrl${ApiConstants.submissions}');
-      final response = await http.get(url, headers: await _getHeaders());
-
+      final response = await _authorizedGet(ApiConstants.submissions);
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['success'] == true) {
         final items = (body['data']?['items'] as List? ?? [])
@@ -231,6 +362,58 @@ class ApiClient {
       return ApiResponse(success: false, errorMessage: body['error']?['message']);
     } catch (e) {
       return ApiResponse(success: false, errorMessage: 'Failed to fetch submissions: $e');
+    }
+  }
+
+  Future<ApiResponse<List<Map<String, dynamic>>>> getSubmissionAnnotations(String submissionId) async {
+    try {
+      final response = await _authorizedGet('${ApiConstants.submissions}/$submissionId/annotations');
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        final list = List<Map<String, dynamic>>.from(body['data'] ?? []);
+        return ApiResponse(success: true, data: list);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Failed to load annotations: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> getSubmissionProcessing(String submissionId) async {
+    try {
+      final response = await _authorizedGet('${ApiConstants.submissions}/$submissionId/processing');
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Failed to load status: $e');
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> addHumanAnnotation({
+    required String submissionId,
+    required String label,
+    required int startTimeMs,
+    required int endTimeMs,
+  }) async {
+    try {
+      final response = await _authorizedPost(
+        '${ApiConstants.reviews}/submissions/$submissionId/annotations',
+        {
+          'label': label,
+          'start_time_ms': startTimeMs,
+          'end_time_ms': endTimeMs,
+        },
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 201 && body['success'] == true) {
+        return ApiResponse(success: true, data: body['data']);
+      }
+      return ApiResponse(success: false, errorMessage: body['error']?['message']);
+    } catch (e) {
+      return ApiResponse(success: false, errorMessage: 'Failed to add annotation: $e');
     }
   }
 }
