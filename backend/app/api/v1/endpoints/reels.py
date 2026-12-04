@@ -119,9 +119,11 @@ def _serialize_reel(
         ).first() is not None
 
     phases: List[MotionPhaseItem] = []
+    studio_meta: Dict[str, Any] = {}
     if reel.motion_summary_json:
         try:
             summary = json.loads(reel.motion_summary_json)
+            studio_meta = summary.get("studio") if isinstance(summary.get("studio"), dict) else {}
             for p in summary.get("action_phases", []):
                 phases.append(
                     MotionPhaseItem(
@@ -133,6 +135,7 @@ def _serialize_reel(
                 )
         except Exception:
             phases = []
+            studio_meta = {}
 
     tags = [t.strip() for t in (reel.hashtags or "").split(",") if t.strip()]
     return ReelResponse(
@@ -167,6 +170,10 @@ def _serialize_reel(
         motion_frames_count=reel.motion_frames_count,
         robot_readiness_score=reel.robot_readiness_score,
         motion_phases=phases,
+        filter_preset=str(studio_meta.get("filter_preset") or "original"),
+        visibility=str(studio_meta.get("visibility") or "everyone"),
+        allow_comments=bool(studio_meta.get("allow_comments", True)),
+        speed=str(studio_meta.get("speed") or "1x"),
         created_at=reel.created_at,
     )
 
@@ -319,7 +326,15 @@ def get_reels_feed(
         )
 
     reels = query.order_by(Reel.created_at.desc()).offset(skip).limit(limit).all()
-    return ApiResponse(data=[_serialize_reel(db, r, viewer) for r in reels])
+    serialized = [_serialize_reel(db, r, viewer) for r in reels]
+    visible: List[ReelResponse] = []
+    for item in serialized:
+        if item.visibility == "only_me" and (not viewer or item.creator.user_id != viewer.id):
+            continue
+        if item.visibility == "followers" and (not viewer or (item.creator.user_id != viewer.id and not item.creator.is_following)):
+            continue
+        visible.append(item)
+    return ApiResponse(data=visible)
 
 
 @router.post("/upload", response_model=ApiResponse[ReelResponse], status_code=status.HTTP_201_CREATED)
@@ -330,6 +345,11 @@ async def upload_reel(
     music_title: str = Form(default="Original Sound · ROBOLENS"),
     motion_category: str = Form(default="human_manipulation"),
     capture_motion_for_robots: bool = Form(default=True),
+    filter_preset: str = Form(default="original"),
+    visibility: str = Form(default="everyone"),
+    allow_comments: bool = Form(default=True),
+    speed: str = Form(default="1x"),
+    cover_time_ms: int = Form(default=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> Any:
@@ -393,6 +413,21 @@ async def upload_reel(
             readiness = cap_res["robot_readiness_score"]
         else:
             motion_status = MotionCaptureStatus.FAILED
+
+    summary_payload: Dict[str, Any] = {}
+    if summary_json:
+        try:
+            summary_payload = json.loads(summary_json)
+        except Exception:
+            summary_payload = {}
+    summary_payload["studio"] = {
+        "filter_preset": (filter_preset or "original").strip()[:32],
+        "visibility": (visibility or "everyone").strip()[:24],
+        "allow_comments": bool(allow_comments),
+        "speed": (speed or "1x").strip()[:10],
+        "cover_time_ms": max(0, int(cover_time_ms or 0)),
+    }
+    summary_json = json.dumps(summary_payload)
 
     clean_tags = ",".join(t.lstrip("#").strip() for t in re.split(r"[,\s]+", hashtags) if t.strip())
     reel = Reel(

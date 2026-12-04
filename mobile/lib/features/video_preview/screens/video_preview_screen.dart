@@ -12,12 +12,18 @@ class VideoPreviewScreen extends StatefulWidget {
   final TaskModel task;
   final int durationSeconds;
   final String videoPath;
+  final String initialMusicTitle;
+  final String initialFilterPreset;
+  final String initialSpeed;
 
   const VideoPreviewScreen({
     super.key,
     required this.task,
     required this.durationSeconds,
     required this.videoPath,
+    this.initialMusicTitle = 'Original Sound · ROBOLENS',
+    this.initialFilterPreset = 'original',
+    this.initialSpeed = '1x',
   });
 
   @override
@@ -26,15 +32,43 @@ class VideoPreviewScreen extends StatefulWidget {
 
 class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
   final _captionCtrl = TextEditingController();
-  final _tagsCtrl = TextEditingController(text: '#robotics #motion');
+  final _tagsCtrl = TextEditingController(text: '#viral #robolens');
   VideoPlayerController? _previewCtrl;
   bool _consentAgreed = true;
   bool _captureMotionForRobots = true;
+  bool _allowComments = true;
+  late String _musicTitle;
+  late String _filterPreset;
+  late String _speed;
+  String _visibility = 'everyone';
+  int _coverTimeMs = 0;
+
+  static const _filters = [
+    (id: 'original', label: 'Original'),
+    (id: 'vivid', label: 'Vivid'),
+    (id: 'warm', label: 'Warm'),
+    (id: 'coral', label: 'Cyber Coral'),
+    (id: 'mono', label: 'Mono'),
+    (id: 'cinema', label: 'Cinema'),
+    (id: 'cool', label: 'Cool'),
+  ];
+
+  static const _tracks = [
+    'Original Sound · ROBOLENS',
+    'Neon Pulse Beat',
+    'Lo-Fi Chill Groove',
+    'Cyber Synth Drive',
+    'Acoustic Sunbeam',
+    'Trap Bass Drop',
+  ];
 
   @override
   void initState() {
     super.initState();
     _captionCtrl.text = widget.task.title;
+    _musicTitle = widget.initialMusicTitle;
+    _filterPreset = widget.initialFilterPreset;
+    _speed = widget.initialSpeed;
     _initPreviewVideo();
   }
 
@@ -87,9 +121,67 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
         durationSeconds: widget.durationSeconds,
         caption: _captionCtrl.text.trim().isNotEmpty ? _captionCtrl.text.trim() : widget.task.title,
         hashtags: _tagsCtrl.text.trim(),
+        musicTitle: _musicTitle,
+        filterPreset: _filterPreset,
+        visibility: _visibility,
+        allowComments: _allowComments,
+        speed: _speed,
+        coverTimeMs: _coverTimeMs,
         captureMotionForRobots: _captureMotionForRobots,
       ),
     );
+  }
+
+  void _openSoundSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: RoboColors.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Select Song / Sound', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+            ..._tracks.map(
+              (t) => ListTile(
+                leading: const Icon(Icons.music_note_rounded, color: RoboColors.coral),
+                title: Text(t),
+                trailing: _musicTitle == t ? const Icon(Icons.check_rounded, color: RoboColors.coral) : null,
+                onTap: () {
+                  setState(() => _musicTitle = t);
+                  Navigator.pop(ctx);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  ColorFilter? _buildColorFilter() {
+    switch (_filterPreset) {
+      case 'warm':
+        return ColorFilter.mode(Colors.orange.withOpacity(0.16), BlendMode.softLight);
+      case 'coral':
+        return ColorFilter.mode(RoboColors.coral.withOpacity(0.18), BlendMode.softLight);
+      case 'cool':
+        return ColorFilter.mode(Colors.cyanAccent.withOpacity(0.14), BlendMode.softLight);
+      case 'mono':
+        return const ColorFilter.matrix(<double>[
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0, 0, 0, 1, 0,
+        ]);
+      default:
+        return null;
+    }
   }
 
   @override
@@ -120,9 +212,17 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                     alignment: Alignment.center,
                     children: [
                       if (_previewCtrl != null && _previewCtrl!.value.isInitialized)
-                        AspectRatio(
-                          aspectRatio: _previewCtrl!.value.aspectRatio,
-                          child: VideoPlayer(_previewCtrl!),
+                        Builder(
+                          builder: (_) {
+                            final cf = _buildColorFilter();
+                            final player = AspectRatio(
+                              aspectRatio: _previewCtrl!.value.aspectRatio,
+                              child: VideoPlayer(_previewCtrl!),
+                            );
+                            return cf != null
+                                ? ColorFiltered(colorFilter: cf, child: player)
+                                : player;
+                          },
                         )
                       else
                         Column(
@@ -169,20 +269,85 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _captionCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Reel Caption',
-                    hintText: 'Describe the manipulation or action...',
+                const SizedBox(height: 12),
+                // Filters Row
+                SizedBox(
+                  height: 34,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _filters.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, idx) {
+                      final f = _filters[idx];
+                      final active = _filterPreset == f.id;
+                      return GestureDetector(
+                        onTap: () => setState(() => _filterPreset = f.id),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: active ? RoboColors.coral : RoboColors.bgSurface,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: active ? RoboColors.coral : RoboColors.borderSubtle,
+                            ),
+                          ),
+                          child: Text(
+                            f.label,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: active ? Colors.white : RoboColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 10),
+                // Cover Frame Scrubber
+                Slider(
+                  value: _coverTimeMs.toDouble().clamp(0, (widget.durationSeconds * 1000).toDouble().clamp(1000, 180000)),
+                  min: 0,
+                  max: (widget.durationSeconds * 1000).toDouble().clamp(1000, 180000),
+                  activeColor: RoboColors.coral,
+                  onChanged: (v) => setState(() => _coverTimeMs = v.round()),
+                ),
+                TextField(
+                  controller: _captionCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Caption (#hashtags, @mentions)',
+                    hintText: 'Write a catchy caption...',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: ['#viral', '#trending', '#fyp', '#robotics', '@robolens_lab'].map((chip) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ActionChip(
+                          label: Text(chip, style: const TextStyle(fontSize: 11, color: RoboColors.coralBright)),
+                          backgroundColor: RoboColors.bgSurface,
+                          onPressed: () {
+                            if (!_captionCtrl.text.contains(chip)) {
+                              setState(() {
+                                _captionCtrl.text = '${_captionCtrl.text.trim()} $chip'.trim();
+                              });
+                            }
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 TextField(
                   controller: _tagsCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Hashtags',
-                    hintText: '#robotics #motion',
+                    hintText: '#viral #robolens',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -195,6 +360,55 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                   ),
                   child: Column(
                     children: [
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.music_note_rounded, color: RoboColors.coral),
+                        title: const Text('Sound / Song', style: TextStyle(fontSize: 13)),
+                        trailing: Text(
+                          _musicTitle,
+                          style: const TextStyle(color: RoboColors.coralBright, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                        onTap: _openSoundSheet,
+                      ),
+                      const Divider(color: RoboColors.borderSubtle, height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Who can watch', style: TextStyle(fontSize: 12.5, color: RoboColors.textSecondary)),
+                          DropdownButton<String>(
+                            value: _visibility,
+                            dropdownColor: RoboColors.bgSurface,
+                            underline: const SizedBox.shrink(),
+                            items: const [
+                              DropdownMenuItem(value: 'everyone', child: Text('Everyone')),
+                              DropdownMenuItem(value: 'followers', child: Text('Followers')),
+                              DropdownMenuItem(value: 'only_me', child: Text('Only me')),
+                            ],
+                            onChanged: (v) {
+                              if (v != null) setState(() => _visibility = v);
+                            },
+                          ),
+                        ],
+                      ),
+                      const Divider(color: RoboColors.borderSubtle, height: 8),
+                      Row(
+                        children: [
+                          Switch(
+                            value: _allowComments,
+                            activeColor: RoboColors.coral,
+                            onChanged: (val) => setState(() => _allowComments = val),
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Allow comments',
+                              style: TextStyle(fontSize: 12, color: RoboColors.textSecondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(color: RoboColors.borderSubtle, height: 8),
                       Row(
                         children: [
                           Switch(
@@ -205,7 +419,7 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Text(
-                              'Extract body & hand trajectory for Robot Training (OpenCV/MediaPipe)',
+                              'Extract body & hand trajectory (Robot Telemetry)',
                               style: TextStyle(fontSize: 12, color: RoboColors.textSecondary),
                             ),
                           ),
@@ -222,7 +436,7 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Text(
-                              'I confirm this video is mine and allow Physical AI training (Policy v1.0).',
+                              'I confirm this video is mine and allow publishing (Policy v1.0).',
                               style: TextStyle(fontSize: 12, color: RoboColors.textSecondary),
                             ),
                           ),

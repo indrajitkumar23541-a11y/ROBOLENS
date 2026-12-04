@@ -12,6 +12,12 @@ class UploadProgressSheet extends StatefulWidget {
   final int durationSeconds;
   final String? caption;
   final String? hashtags;
+  final String musicTitle;
+  final String filterPreset;
+  final String visibility;
+  final bool allowComments;
+  final String speed;
+  final int coverTimeMs;
   final bool captureMotionForRobots;
 
   const UploadProgressSheet({
@@ -21,6 +27,12 @@ class UploadProgressSheet extends StatefulWidget {
     required this.durationSeconds,
     this.caption,
     this.hashtags,
+    this.musicTitle = 'Original Sound · ROBOLENS',
+    this.filterPreset = 'original',
+    this.visibility = 'everyone',
+    this.allowComments = true,
+    this.speed = '1x',
+    this.coverTimeMs = 0,
     this.captureMotionForRobots = true,
   });
 
@@ -58,8 +70,14 @@ class _UploadProgressSheetState extends State<UploadProgressSheet> {
           filePath: widget.videoPath,
           caption: widget.caption ?? widget.task.title,
           hashtags: widget.hashtags ?? '#robotics #motion',
+          musicTitle: widget.musicTitle,
           motionCategory: widget.task.category,
           captureMotionForRobots: widget.captureMotionForRobots,
+          filterPreset: widget.filterPreset,
+          visibility: widget.visibility,
+          allowComments: widget.allowComments,
+          speed: widget.speed,
+          coverTimeMs: widget.coverTimeMs,
         );
         if (!reelRes.success) {
           throw Exception(reelRes.errorMessage ?? 'Reel upload failed');

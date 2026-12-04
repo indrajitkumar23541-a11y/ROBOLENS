@@ -28,6 +28,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
   List<ReelModel> _reels = [];
   final Set<int> _likedIndices = {};
   final Set<int> _bookmarkedIndices = {};
+  final Set<int> _followedIndices = {};
   final Map<int, List<Map<String, dynamic>>> _localComments = {};
 
   @override
@@ -323,7 +324,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
       (icon: Icons.code_rounded, color: Colors.lightBlueAccent, label: 'Manifest'),
       (icon: Icons.cloud_download_rounded, color: RoboColors.emerald, label: 'S3 Presign'),
       (icon: Icons.link_rounded, color: RoboColors.amber, label: 'Copy Link'),
-      (icon: Icons.qr_code_rounded, color: Colors.pinkAccent, label: 'QR Share'),
+      (icon: Icons.flag_outlined, color: RoboColors.coralBright, label: 'Report Issue'),
     ];
 
     showModalBottomSheet(
@@ -360,6 +361,10 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                   return GestureDetector(
                     onTap: () {
                       Navigator.pop(ctx);
+                      if (d.label == 'Report Issue') {
+                        _openReportSheet(task);
+                        return;
+                      }
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Prepared ${d.label} package for "${task.title}"'),
@@ -411,26 +416,27 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
     return GestureDetector(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: RoboColors.bgSurface.withOpacity(0.85),
-                shape: BoxShape.circle,
-                border: Border.all(color: RoboColors.borderSubtle),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
+            Icon(
+              icon,
+              color: iconColor,
+              size: 31,
+              shadows: const [
+                Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 2)),
+              ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               label,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w700,
+                shadows: [
+                  Shadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 1)),
+                ],
               ),
             ),
           ],
@@ -551,18 +557,20 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                           ),
                         ),
                       ),
-                    // Bottom gradient scrim
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.55),
-                            Colors.transparent,
-                            Colors.black.withOpacity(0.85),
-                          ],
-                          stops: const [0.0, 0.4, 1.0],
+                    // Bottom gradient scrim (IgnorePointer so taps pass to _ReelVideoPlayer)
+                    IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.55),
+                              Colors.transparent,
+                              Colors.black.withOpacity(0.85),
+                            ],
+                            stops: const [0.0, 0.4, 1.0],
+                          ),
                         ),
                       ),
                     ),
@@ -578,74 +586,75 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: RoboColors.coralSoft,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(color: RoboColors.coral),
-                                    ),
-                                    child: Text(
-                                      reel != null
-                                          ? '@${reel.creator.username} · ${reel.motionCategory.replaceAll('_', ' ').toUpperCase()}'
-                                          : '${task.category.replaceAll('_', ' ').toUpperCase()} · ₹${task.rewardAmount.toInt()}',
-                                      style: const TextStyle(
-                                        color: RoboColors.coralBright,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
+                                  Text(
+                                    reel != null
+                                        ? '@${reel.creator.username}'
+                                        : '@robolens_${task.category.split('_').first}',
+                                    style: const TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
                                     ),
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 5),
                                   Text(
                                     reel != null ? reel.caption : task.title,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w800,
                                       color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 4),
                                   Text(
                                     reel != null
-                                        ? '${reel.hashtags.map((h) => '#$h').join(' ')} · 🤖 ${reel.robotReadinessScore}% Robot Ready'
+                                        ? (reel.hashtags.isNotEmpty
+                                            ? reel.hashtags.map((h) => '#$h').join(' ')
+                                            : '#viral #robolens')
                                         : task.description,
-                                    maxLines: 2,
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: RoboColors.textSecondary,
-                                      fontSize: 13,
+                                      color: RoboColors.coralBright,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
-                                  SizedBox(
-                                    width: 210,
-                                    height: 44,
-                                    child: ElevatedButton.icon(
-                                      onPressed: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) => CameraRecordingScreen(task: task),
-                                          ),
-                                        );
-                                      },
-                                      icon: const Icon(Icons.videocam_rounded, size: 18),
-                                      label: const Text(
-                                        'Create Motion Reel',
-                                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: RoboColors.coral,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(999),
+                                  const SizedBox(height: 8),
+                                  GestureDetector(
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => CameraRecordingScreen(task: task),
                                         ),
-                                      ),
+                                      );
+                                    },
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.music_note_rounded,
+                                          color: Colors.white,
+                                          size: 16,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Flexible(
+                                          child: Text(
+                                            reel != null
+                                                ? reel.musicTitle
+                                                : 'Original Sound · ROBOLENS',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -655,8 +664,92 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                             Column(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
+                                // Creator Avatar + overlapping Coral + Follow badge
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    alignment: Alignment.bottomCenter,
+                                    children: [
+                                      Container(
+                                        width: 48,
+                                        height: 48,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: RoboColors.bgSurface,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          reel != null && reel.creator.username.isNotEmpty
+                                              ? reel.creator.username[0].toUpperCase()
+                                              : 'R',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        bottom: -8,
+                                        child: GestureDetector(
+                                          onTap: () async {
+                                            if (reel != null) {
+                                              final res = await _apiClient.toggleFollowCreator(
+                                                reel.creator.userId,
+                                              );
+                                              if (res.success && res.data != null && mounted) {
+                                                setState(() {
+                                                  reel.creator.isFollowing =
+                                                      res.data!['is_following'] ??
+                                                          !reel.creator.isFollowing;
+                                                });
+                                              }
+                                            } else {
+                                              setState(() {
+                                                if (_followedIndices.contains(index)) {
+                                                  _followedIndices.remove(index);
+                                                } else {
+                                                  _followedIndices.add(index);
+                                                }
+                                              });
+                                            }
+                                          },
+                                          child: Container(
+                                            width: 22,
+                                            height: 22,
+                                            decoration: BoxDecoration(
+                                              color: (reel?.creator.isFollowing ??
+                                                      _followedIndices.contains(index))
+                                                  ? RoboColors.emerald
+                                                  : RoboColors.coral,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: RoboColors.bgCanvas,
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              (reel?.creator.isFollowing ??
+                                                      _followedIndices.contains(index))
+                                                  ? Icons.check_rounded
+                                                  : Icons.add_rounded,
+                                              color: Colors.white,
+                                              size: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
                                 _railAction(
-                                  icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                  icon: Icons.favorite_rounded,
                                   label: reel != null ? '${reel.likesCount}' : '${248 + index * 14 + (liked ? 1 : 0)}',
                                   iconColor: liked ? RoboColors.coral : Colors.white,
                                   onTap: () async {
@@ -685,9 +778,9 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                                   onTap: () => _openCommentsSheet(index, task),
                                 ),
                                 _railAction(
-                                  icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                                  icon: Icons.bookmark_rounded,
                                   label: reel != null ? '${reel.savesCount}' : (saved ? 'Saved' : 'Save'),
-                                  iconColor: saved ? RoboColors.coral : Colors.white,
+                                  iconColor: saved ? RoboColors.amber : Colors.white,
                                   onTap: () async {
                                     if (reel != null) {
                                       final res = await _apiClient.toggleReelSave(reel.id);
@@ -709,20 +802,40 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                                   },
                                 ),
                                 _railAction(
-                                  icon: Icons.precision_manufacturing_rounded,
-                                  label: 'Motion',
-                                  iconColor: RoboColors.emerald,
-                                  onTap: () => _openMotionInspectorSheet(reel),
-                                ),
-                                _railAction(
-                                  icon: Icons.share_rounded,
-                                  label: 'Share',
+                                  icon: Icons.forward_rounded,
+                                  label: reel != null ? '${reel.sharesCount}' : 'Share',
                                   onTap: () => _openSendToSheet(task),
                                 ),
-                                _railAction(
-                                  icon: Icons.flag_outlined,
-                                  label: 'Report',
-                                  onTap: () => _openReportSheet(task),
+                                const SizedBox(height: 6),
+                                // Spinning Vinyl Audio Disc
+                                GestureDetector(
+                                  onTap: () => _openMotionInspectorSheet(reel),
+                                  child: RotationTransition(
+                                    turns: _simCtrl,
+                                    child: Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: const RadialGradient(
+                                          colors: [
+                                            RoboColors.coral,
+                                            RoboColors.bgCanvas,
+                                            RoboColors.bgElevated,
+                                          ],
+                                        ),
+                                        border: Border.all(
+                                          color: RoboColors.coral.withOpacity(0.65),
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.music_note_rounded,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -736,15 +849,16 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
               },
             ),
 
-          // Top Floating Feed Tabs ("Following | For You | Verified")
+          // Top Floating Feed Header (Centered "Following | For You" + Sound Button)
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
                   Row(
-                    children: ['Following', 'For You', 'Verified'].map((tab) {
+                    mainAxisSize: MainAxisSize.min,
+                    children: ['Following', 'For You'].map((tab) {
                       final active = _activeTab == tab;
                       return GestureDetector(
                         onTap: () {
@@ -752,7 +866,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                           _loadFeed();
                         },
                         child: Padding(
-                          padding: const EdgeInsets.only(right: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -767,7 +881,7 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                               const SizedBox(height: 4),
                               Container(
                                 height: 3,
-                                width: active ? 22 : 0,
+                                width: active ? 24 : 0,
                                 decoration: BoxDecoration(
                                   color: RoboColors.coral,
                                   borderRadius: BorderRadius.circular(999),
@@ -779,20 +893,26 @@ class _VerticalFeedScreenState extends State<VerticalFeedScreen>
                       );
                     }).toList(),
                   ),
-                  Row(
-                    children: [
-                      IconButton(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: RoboColors.bgSurface.withOpacity(0.75),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: RoboColors.borderSubtle),
+                      ),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
                         icon: Icon(
                           _muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
                           color: Colors.white,
+                          size: 19,
                         ),
                         onPressed: () => setState(() => _muted = !_muted),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                        onPressed: _loadFeed,
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -1034,6 +1154,7 @@ class _ReelVideoPlayerState extends State<_ReelVideoPlayer> {
       return widget.fallback;
     }
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         if (_controller!.value.isPlaying) {
           _controller!.pause();

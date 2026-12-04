@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/robolens_widgets.dart';
 import 'features/authentication/screens/create_pin_screen.dart';
 import 'features/authentication/screens/lets_you_in_screen.dart';
+import 'features/feed/models/reel_model.dart';
 import 'features/feed/screens/vertical_feed_screen.dart';
 import 'features/onboarding/screens/choose_interest_screen.dart';
 import 'features/onboarding/screens/fill_profile_screen.dart';
@@ -248,15 +249,23 @@ class TaskDiscoveryScreen extends StatefulWidget {
 
 class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
   final _apiClient = ApiClient();
+  final TextEditingController _searchCtrl = TextEditingController();
   List<TaskModel> _tasks = [];
   List<String> _interests = [];
   String _selectedCat = 'ALL';
+  String _searchQuery = '';
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _loadTasks();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadTasks() async {
@@ -320,184 +329,298 @@ class _TaskDiscoveryScreenState extends State<TaskDiscoveryScreen> {
   Widget build(BuildContext context) {
     final categories = ['ALL', ...{for (final t in _tasks) t.category}];
     final filtered = _tasks.where((t) {
-      if (_selectedCat != 'ALL') return t.category == _selectedCat;
+      if (_selectedCat != 'ALL' && t.category != _selectedCat) return false;
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.trim().toLowerCase();
+        return t.title.toLowerCase().contains(q) ||
+            t.category.toLowerCase().contains(q) ||
+            t.description.toLowerCase().contains(q);
+      }
       return true;
     }).toList();
 
+    final grouped = <String, List<TaskModel>>{};
+    for (final t in filtered) {
+      grouped.putIfAbsent(t.category, () => []).add(t);
+    }
+
     return Scaffold(
       backgroundColor: RoboColors.bgCanvas,
-      appBar: AppBar(
-        title: const Text('Discover Tasks'),
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadTasks),
-        ],
-      ),
-      body: ResponsiveFrame(
-        tabletMaxWidth: 780,
-        child: RefreshIndicator(
-          onRefresh: _loadTasks,
-          color: RoboColors.coral,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [RoboColors.coral, RoboColors.coralBright],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        child: ResponsiveFrame(
+          tabletMaxWidth: 780,
+          child: RefreshIndicator(
+            onRefresh: _loadTasks,
+            color: RoboColors.coral,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              children: [
+                // Search Header Row
+                Row(
                   children: [
-                    const Text(
-                      'Every Action Teaches AI.',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _interests.isNotEmpty
-                          ? 'Personalized for ${_interests.length} selected robotics domains.'
-                          : 'Record real-world human demonstrations for Physical AI training.',
-                      style: TextStyle(color: Colors.white.withOpacity(0.92), fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: categories.map((cat) {
-                    final active = _selectedCat == cat;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
-                        onTap: () => setState(() => _selectedCat = cat),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: active ? RoboColors.coral : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: RoboColors.coral),
-                          ),
-                          child: Text(
-                            cat.replaceAll('_', ' ').toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: active ? Colors.white : RoboColors.coral,
-                            ),
+                    Expanded(
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: RoboColors.bgSurface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: RoboColors.borderSubtle),
+                        ),
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (v) => setState(() => _searchQuery = v),
+                          style: const TextStyle(fontSize: 14),
+                          decoration: InputDecoration(
+                            hintText: 'Search robotics reels & tasks...',
+                            hintStyle: const TextStyle(color: RoboColors.textMuted, fontSize: 13.5),
+                            prefixIcon: const Icon(Icons.search_rounded, color: RoboColors.textMuted, size: 20),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.close_rounded, size: 18, color: RoboColors.textMuted),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      setState(() => _searchQuery = '');
+                                    },
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
                           ),
                         ),
                       ),
-                    );
-                  }).toList(),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: _loadTasks,
+                      icon: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white),
+                      tooltip: 'Refresh Discover',
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-              if (_isLoading)
-                const Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(child: CoralDottedSpinner()),
-                )
-              else
-                ...filtered.map(
-                  (task) => Card(
-                    margin: const EdgeInsets.only(bottom: 14),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+                // Category Filter Pills
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: categories.map((cat) {
+                      final active = _selectedCat == cat;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selectedCat = cat),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: active ? RoboColors.coral : RoboColors.bgSurface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: active ? RoboColors.coral : RoboColors.borderSubtle,
+                              ),
+                            ),
+                            child: Text(
+                              cat == 'ALL' ? 'ALL' : '#${cat.toUpperCase().replaceAll('_', ' ')}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: active ? Colors.white : RoboColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(40),
+                    child: Center(child: CoralDottedSpinner()),
+                  )
+                else if (grouped.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(40),
+                    child: Center(
+                      child: Text(
+                        'No matching motion categories.',
+                        style: TextStyle(color: RoboColors.textMuted),
+                      ),
+                    ),
+                  )
+                else
+                  ...grouped.entries.map((entry) {
+                    final cat = entry.key;
+                    final list = entry.value;
+                    final isPref = _interests.any((i) => i.toLowerCase().contains(cat.split('_').first));
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 22),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Grouped #category Header Row
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: RoboColors.bgSurface,
+                                  border: Border.all(color: RoboColors.borderSubtle),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Text(
+                                  '#',
+                                  style: TextStyle(
+                                    color: RoboColors.coral,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      cat.replaceAll('_', '_'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14.5,
+                                      ),
+                                    ),
+                                    Text(
+                                      isPref ? 'Recommended domain' : 'Trending robotics hashtag',
+                                      style: const TextStyle(
+                                        color: RoboColors.textMuted,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: RoboColors.coralSoft,
-                                  borderRadius: BorderRadius.circular(999),
+                                  color: RoboColors.bgSurface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: RoboColors.borderSubtle),
                                 ),
                                 child: Text(
-                                  task.category.toUpperCase().replaceAll('_', ' '),
+                                  '${list.length * 140}M views ›',
                                   style: const TextStyle(
-                                    color: RoboColors.coralBright,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
+                                    color: RoboColors.textSecondary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                ),
-                              ),
-                              Text(
-                                '₹${task.rewardAmount.toInt()}',
-                                style: const TextStyle(
-                                  color: RoboColors.emerald,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          Text(
-                            task.title,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            task.description,
-                            style: const TextStyle(color: RoboColors.textSecondary, fontSize: 13),
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(Icons.timer_outlined, size: 15, color: RoboColors.textMuted),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    '${task.expectedDurationMin}–${task.expectedDurationMax}s',
-                                    style: const TextStyle(color: RoboColors.textMuted, fontSize: 12),
-                                  ),
-                                ],
-                              ),
-                              ElevatedButton(
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => TaskDetailScreen(task: task),
+                          const SizedBox(height: 12),
+
+                          // 3-Column Horizontal Motion Strip
+                          SizedBox(
+                            height: 152,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: list.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 8),
+                              itemBuilder: (context, idx) {
+                                final task = list[idx];
+                                return GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => TaskDetailScreen(task: task),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    width: 114,
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(12),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          RoboColors.bgSurface,
+                                          idx.isEven
+                                              ? RoboColors.coral.withOpacity(0.18)
+                                              : RoboColors.emerald.withOpacity(0.16),
+                                        ],
+                                      ),
+                                      border: Border.all(color: RoboColors.borderSubtle),
                                     ),
-                                  );
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: RoboColors.coral,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(999),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: RoboColors.coral,
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                '₹${task.rewardAmount.toInt()}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                            const Icon(
+                                              Icons.play_arrow_rounded,
+                                              color: Colors.white70,
+                                              size: 16,
+                                            ),
+                                          ],
+                                        ),
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              task.title,
+                                              maxLines: 3,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              '${task.expectedDurationMin}-${task.expectedDurationMax}s',
+                                              style: const TextStyle(
+                                                color: RoboColors.textMuted,
+                                                fontSize: 10,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                child: const Text(
-                                  'View & Record',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ],
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                ),
-            ],
+                    );
+                  }),
+              ],
+            ),
           ),
         ),
       ),
@@ -626,12 +749,30 @@ class _SubmissionsListScreenState extends State<SubmissionsListScreen> {
     );
   }
 
+  String _filterMode = 'All';
+
   @override
   Widget build(BuildContext context) {
+    final visible = _submissions.where((s) {
+      if (_filterMode == 'Approved') return s.status.toUpperCase() == 'APPROVED';
+      if (_filterMode == 'In Review') {
+        return s.status.toUpperCase() == 'IN_REVIEW' || s.status.toUpperCase() == 'PROCESSING';
+      }
+      return true;
+    }).toList();
+
     return Scaffold(
       backgroundColor: RoboColors.bgCanvas,
       appBar: AppBar(
-        title: const Text('Submissions Inbox'),
+        centerTitle: true,
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('All activity', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+            SizedBox(width: 4),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+          ],
+        ),
         actions: [
           IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadSubmissions),
         ],
@@ -641,69 +782,141 @@ class _SubmissionsListScreenState extends State<SubmissionsListScreen> {
         child: RefreshIndicator(
           onRefresh: _loadSubmissions,
           color: RoboColors.coral,
-          child: _isLoading
-              ? const Center(child: CoralDottedSpinner())
-              : _submissions.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.video_library_outlined, size: 60, color: Colors.white24),
-                            SizedBox(height: 12),
-                            Text(
-                              'No recorded demonstrations yet.',
-                              style: TextStyle(color: RoboColors.textSecondary, fontSize: 15),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'Tap the coral + button below to record your first task.',
-                              style: TextStyle(color: RoboColors.textMuted, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: _submissions.length,
-                      itemBuilder: (context, index) {
-                        final s = _submissions[index];
-                        final color = _getStatusColor(s.status);
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: ListTile(
-                            onTap: () => _inspectSubmission(s),
-                            contentPadding: const EdgeInsets.all(16),
-                            title: Text(
-                              'Episode ${_shortEpisodeId(s.episodeId)}',
-                              style: const TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text('Task: ${s.taskId}'),
-                            ),
-                            trailing: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: color.withOpacity(0.15),
-                                border: Border.all(color: color),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                s.status,
-                                style: TextStyle(
-                                  color: color,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 11,
-                                ),
-                              ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Row(
+                  children: ['All', 'Approved', 'In Review'].map((mode) {
+                    final active = _filterMode == mode;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _filterMode = mode),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: active ? RoboColors.coral : RoboColors.bgSurface,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: active ? RoboColors.coral : RoboColors.borderSubtle,
                             ),
                           ),
-                        );
-                      },
-                    ),
+                          child: Text(
+                            mode,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: active ? Colors.white : RoboColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: CoralDottedSpinner())
+                    : visible.isEmpty
+                        ? const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.notifications_none_rounded, size: 60, color: Colors.white24),
+                                  SizedBox(height: 12),
+                                  Text(
+                                    'No activity or submissions yet.',
+                                    style: TextStyle(color: RoboColors.textSecondary, fontSize: 15),
+                                  ),
+                                  SizedBox(height: 6),
+                                  Text(
+                                    'Tap + below to record or upload a robotics demo.',
+                                    style: TextStyle(color: RoboColors.textMuted, fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                            itemCount: visible.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final s = visible[index];
+                              final color = _getStatusColor(s.status);
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () => _inspectSubmission(s),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 6),
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 23,
+                                        backgroundColor: color.withOpacity(0.16),
+                                        child: Icon(
+                                          s.status.toUpperCase() == 'APPROVED'
+                                              ? Icons.verified_rounded
+                                              : Icons.precision_manufacturing_rounded,
+                                          color: color,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Episode ${_shortEpisodeId(s.episodeId)}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '${s.status} · Task ${s.taskId}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: RoboColors.textMuted,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      ElevatedButton(
+                                        onPressed: () => _inspectSubmission(s),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: RoboColors.coral,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                          minimumSize: const Size(78, 32),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'View',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -728,7 +941,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _email = '';
   String _role = 'CONTRIBUTOR';
   List<String> _interests = [];
+  List<ReelModel> _reels = [];
   bool _hasPin = false;
+  int _subTab = 0;
 
   @override
   void initState() {
@@ -738,12 +953,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadProfile() async {
     final res = await _apiClient.getProfile();
+    final reelsRes = await _apiClient.getReelsFeed(tab: 'for_you');
     final interests = await TokenStorage.getInterests();
     final pin = await TokenStorage.getPin();
     if (!mounted) return;
     setState(() {
       _interests = interests;
       _hasPin = pin != null && pin.isNotEmpty;
+      if (reelsRes.success && reelsRes.data != null) {
+        _reels = reelsRes.data!;
+      }
       if (res.success && res.data != null) {
         _name = res.data!['full_name'] ?? _name;
         _email = res.data!['email'] ?? '';
@@ -752,126 +971,467 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
+  void _openSettingsScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SettingsPrivacyScreen(
+          email: _email,
+          interestsCount: _interests.length,
+          hasPin: _hasPin,
+          onProfileUpdated: _loadProfile,
+          onLogout: widget.onLogout,
+        ),
+      ),
+    );
+  }
+
+  void _openQuickUpload() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CameraRecordingScreen(
+          task: TaskModel(
+            id: 'task_cup_manipulation_v1',
+            title: 'Tabletop Motion Demo',
+            category: 'tabletop_manipulation',
+            description: 'Record a motion demonstration for Physical AI training.',
+            instructionsMd: 'Keep hands and objects clearly framed.',
+            expectedDurationMin: 5,
+            expectedDurationMax: 60,
+            rewardAmount: 150,
+            status: 'ACTIVE',
+            version: 1,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _statCol(String value, String label) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: RoboColors.textMuted, fontSize: 11.5)),
+        ],
+      ),
+    );
+  }
+
+  Widget _subTabButton(int index, IconData icon) {
+    final active = _subTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _subTab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: active ? Colors.white : Colors.transparent,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Icon(
+            icon,
+            color: active ? Colors.white : RoboColors.textMuted,
+            size: 22,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final initial = _name.isNotEmpty ? _name[0].toUpperCase() : 'R';
+    final handle = _email.isNotEmpty
+        ? _email.split('@').first
+        : _name.toLowerCase().replaceAll(' ', '_');
+    final totalLikes = _reels.fold<int>(0, (sum, r) => sum + r.likesCount);
+    final tabReels = _subTab == 0
+        ? _reels
+        : _subTab == 1
+            ? _reels.where((r) => r.isSaved).toList()
+            : _reels.where((r) => r.isLiked).toList();
+
     return Scaffold(
       backgroundColor: RoboColors.bgCanvas,
-      appBar: AppBar(title: const Text('Profile & Security')),
+      appBar: AppBar(
+        centerTitle: true,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                _name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.keyboard_arrow_down_rounded, size: 19),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.visibility_outlined, size: 21),
+            tooltip: 'Interests',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ChooseInterestScreen(standaloneEdit: true),
+                ),
+              );
+              _loadProfile();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.menu_rounded, size: 23),
+            tooltip: 'Settings & Privacy',
+            onPressed: _openSettingsScreen,
+          ),
+        ],
+      ),
       body: ResponsiveFrame(
         tabletMaxWidth: 640,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           children: [
             Center(
               child: CircleAvatar(
-                radius: 46,
+                radius: 44,
                 backgroundColor: RoboColors.coral,
                 child: Text(
                   initial,
                   style: const TextStyle(
-                    fontSize: 34,
+                    fontSize: 32,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Center(
               child: Text(
-                _name,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                '@$handle · $_role',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: RoboColors.textSecondary,
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            Center(
-              child: Text(
-                _email.isNotEmpty ? '$_email · $_role' : _role,
-                style: const TextStyle(color: RoboColors.textMuted, fontSize: 13),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Card(
-              child: Column(
+            const SizedBox(height: 16),
+
+            // Inline Stats: Following | Followers | Likes
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Row(
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.person_outline_rounded, color: RoboColors.coral),
-                    title: const Text('Fill / Edit Profile'),
-                    subtitle: const Text('Name, handle, phone & workspace region'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => FillProfileScreen(
-                            userEmail: _email,
-                            standaloneEdit: true,
-                          ),
-                        ),
-                      );
-                      _loadProfile();
-                    },
-                  ),
-                  const Divider(height: 1, color: RoboColors.borderSubtle),
-                  ListTile(
-                    leading: const Icon(Icons.interests_outlined, color: RoboColors.coral),
-                    title: const Text('Robotics Interests'),
-                    subtitle: Text(
-                      _interests.isEmpty
-                          ? 'Personalize your task feed'
-                          : '${_interests.length} selected domains',
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const ChooseInterestScreen(standaloneEdit: true),
-                        ),
-                      );
-                      _loadProfile();
-                    },
-                  ),
-                  const Divider(height: 1, color: RoboColors.borderSubtle),
-                  ListTile(
-                    leading: const Icon(Icons.pin_outlined, color: RoboColors.coral),
-                    title: const Text('Security PIN'),
-                    subtitle: Text(_hasPin ? '4-digit PIN active' : 'Set a 4-digit quick-lock PIN'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CreatePinScreen(standaloneEdit: true),
-                        ),
-                      );
-                      _loadProfile();
-                    },
-                  ),
-                  const Divider(height: 1, color: RoboColors.borderSubtle),
-                  ListTile(
-                    leading: const Icon(Icons.slideshow_rounded, color: RoboColors.textSecondary),
-                    title: const Text('Replay Onboarding Tour'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1, color: RoboColors.borderSubtle),
-                  ListTile(
-                    leading: const Icon(Icons.logout_rounded, color: RoboColors.coral),
-                    title: const Text(
-                      'Sign Out Session',
-                      style: TextStyle(color: RoboColors.coral, fontWeight: FontWeight.w700),
-                    ),
-                    onTap: widget.onLogout,
-                  ),
+                  _statCol('${_interests.length}', 'Following'),
+                  Container(width: 1, height: 22, color: RoboColors.borderSubtle),
+                  _statCol('${_reels.length}', 'Reels'),
+                  Container(width: 1, height: 22, color: RoboColors.borderSubtle),
+                  _statCol('$totalLikes', 'Likes'),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+
+            // Outlined Edit Profile + Bookmark Quick Button
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                OutlinedButton(
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FillProfileScreen(
+                          userEmail: _email,
+                          standaloneEdit: true,
+                        ),
+                      ),
+                    );
+                    _loadProfile();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: RoboColors.borderSubtle),
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: const Text(
+                    'Edit profile',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: () => setState(() => _subTab = 1),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: RoboColors.borderSubtle),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    minimumSize: const Size(44, 42),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: const Icon(Icons.bookmark_border_rounded, size: 19),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+
+            // 3 Icon Sub-Tabs
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: RoboColors.borderSubtle),
+                  bottom: BorderSide(color: RoboColors.borderSubtle),
+                ),
+              ),
+              child: Row(
+                children: [
+                  _subTabButton(0, Icons.grid_on_rounded),
+                  _subTabButton(1, Icons.bookmark_border_rounded),
+                  _subTabButton(2, Icons.favorite_border_rounded),
+                ],
+              ),
+            ),
+
+            if (tabReels.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 42, horizontal: 24),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.video_collection_outlined,
+                      size: 46,
+                      color: RoboColors.textMuted,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _subTab == 0
+                          ? 'Share a robot motion demo'
+                          : 'No reels in this tab yet',
+                      style: const TextStyle(
+                        color: RoboColors.textSecondary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ElevatedButton(
+                      onPressed: _openQuickUpload,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: RoboColors.coral,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      child: const Text(
+                        'Upload',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(2),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 2,
+                  mainAxisSpacing: 2,
+                  childAspectRatio: 0.78,
+                ),
+                itemCount: tabReels.length,
+                itemBuilder: (ctx, i) {
+                  final r = tabReels[i];
+                  return Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: RoboColors.bgSurface,
+                      border: Border.all(color: RoboColors.borderSubtle.withOpacity(0.5)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '🤖 ${r.robotReadinessScore.toInt()}%',
+                          style: const TextStyle(
+                            color: RoboColors.emerald,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          r.caption,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                        ),
+                        Row(
+                          children: [
+                            const Icon(Icons.play_arrow_rounded, size: 14, color: Colors.white70),
+                            const SizedBox(width: 2),
+                            Text(
+                              '${r.viewsCount}',
+                              style: const TextStyle(fontSize: 10.5, color: RoboColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Settings and Privacy Screen (Opened via Profile ≡ Menu)
+// ---------------------------------------------------------------------------
+class SettingsPrivacyScreen extends StatelessWidget {
+  final String email;
+  final int interestsCount;
+  final bool hasPin;
+  final Future<void> Function() onProfileUpdated;
+  final VoidCallback onLogout;
+
+  const SettingsPrivacyScreen({
+    super.key,
+    required this.email,
+    required this.interestsCount,
+    required this.hasPin,
+    required this.onProfileUpdated,
+    required this.onLogout,
+  });
+
+  Widget _sectionLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: RoboColors.textMuted,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.0,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: RoboColors.bgCanvas,
+      appBar: AppBar(title: const Text('Settings and privacy')),
+      body: ResponsiveFrame(
+        tabletMaxWidth: 640,
+        child: ListView(
+          children: [
+            _sectionLabel('ACCOUNT'),
+            ListTile(
+              leading: const Icon(Icons.person_outline_rounded, color: Colors.white),
+              title: const Text('Manage account'),
+              subtitle: const Text('Name, handle, phone & region'),
+              trailing: const Icon(Icons.chevron_right_rounded, color: RoboColors.textMuted),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => FillProfileScreen(userEmail: email, standaloneEdit: true),
+                  ),
+                );
+                await onProfileUpdated();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.lock_outline_rounded, color: Colors.white),
+              title: const Text('Security & PIN'),
+              subtitle: Text(hasPin ? '4-digit PIN active' : 'Set a 4-digit quick-lock PIN'),
+              trailing: const Icon(Icons.chevron_right_rounded, color: RoboColors.textMuted),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CreatePinScreen(standaloneEdit: true)),
+                );
+                await onProfileUpdated();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.interests_outlined, color: Colors.white),
+              title: const Text('Robotics interests'),
+              subtitle: Text('$interestsCount selected domains'),
+              trailing: const Icon(Icons.chevron_right_rounded, color: RoboColors.textMuted),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ChooseInterestScreen(standaloneEdit: true)),
+                );
+                await onProfileUpdated();
+              },
+            ),
+            const Divider(color: RoboColors.borderSubtle),
+            _sectionLabel('CONTENT & ACTIVITY'),
+            ListTile(
+              leading: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+              title: const Text('Push notifications'),
+              trailing: const Icon(Icons.chevron_right_rounded, color: RoboColors.textMuted),
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('QA & Motion notifications enabled')),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.precision_manufacturing_rounded, color: RoboColors.emerald),
+              title: const Text('Export robot motion datasets'),
+              trailing: const Icon(Icons.chevron_right_rounded, color: RoboColors.textMuted),
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('LeRobot & RLDS export available on verified reels')),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.slideshow_rounded, color: Colors.white),
+              title: const Text('Replay onboarding tour'),
+              trailing: const Icon(Icons.chevron_right_rounded, color: RoboColors.textMuted),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                );
+              },
+            ),
+            const Divider(color: RoboColors.borderSubtle),
+            ListTile(
+              leading: const Icon(Icons.logout_rounded, color: RoboColors.coral),
+              title: const Text(
+                'Log out',
+                style: TextStyle(color: RoboColors.coral, fontWeight: FontWeight.w800),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                onLogout();
+              },
             ),
           ],
         ),

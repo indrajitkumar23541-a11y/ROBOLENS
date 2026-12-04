@@ -518,8 +518,14 @@ class ApiClient {
     required String filePath,
     required String caption,
     String hashtags = '#robotics #motion',
+    String musicTitle = 'Original Sound · ROBOLENS',
     String motionCategory = 'tabletop_manipulation',
     bool captureMotionForRobots = true,
+    String filterPreset = 'original',
+    String visibility = 'everyone',
+    bool allowComments = true,
+    String speed = '1x',
+    int coverTimeMs = 0,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl${ApiConstants.reels}/upload');
@@ -528,8 +534,14 @@ class ApiClient {
       if (token != null) req.headers['Authorization'] = 'Bearer $token';
       req.fields['caption'] = caption;
       req.fields['hashtags'] = hashtags;
+      req.fields['music_title'] = musicTitle;
       req.fields['motion_category'] = motionCategory;
       req.fields['capture_motion_for_robots'] = captureMotionForRobots.toString();
+      req.fields['filter_preset'] = filterPreset;
+      req.fields['visibility'] = visibility;
+      req.fields['allow_comments'] = allowComments.toString();
+      req.fields['speed'] = speed;
+      req.fields['cover_time_ms'] = coverTimeMs.toString();
       req.files.add(await http.MultipartFile.fromPath('file', filePath));
 
       final streamed = await req.send();

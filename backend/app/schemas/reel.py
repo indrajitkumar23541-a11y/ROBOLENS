@@ -44,6 +44,10 @@ class ReelResponse(BaseModel):
     motion_frames_count: int = 0
     robot_readiness_score: float = 0.0
     motion_phases: List[MotionPhaseItem] = []
+    filter_preset: str = "original"
+    visibility: str = "everyone"
+    allow_comments: bool = True
+    speed: str = "1x"
     created_at: datetime
 
 

@@ -106,12 +106,21 @@
     reels: [],
     feedFilter: 'for_you',
     reelIdx: 0,
+    feedUserPaused: false,
     muted: true,
     mySocialProfile: null,
     profileTab: 'posts',
     profileReels: [],
     notifications: [],
     lastViewedReelId: null,
+    // TikTok Studio
+    studioFilter: 'original',
+    studioMusicTitle: 'Original Sound · ROBOLENS',
+    studioSpeed: '1x',
+    studioCountdownSec: 0,
+    studioFlipped: false,
+    studioCoverMs: 0,
+    audioCtx: null,
     // Camera
     stream: null,
     recorder: null,
@@ -654,8 +663,12 @@
     return String(num);
   }
 
+  function updateSoundButtonIcon() {
+    $('feedSoundSvgMuted')?.classList.toggle('hidden', !state.muted);
+    $('feedSoundSvgOn')?.classList.toggle('hidden', state.muted);
+  }
+
   function updateFeedOverlay() {
-    $('feedSignInBtn')?.classList.toggle('hidden', Boolean(state.user));
     const reel = currentReel();
     const videoEl = $('feedVideoEl');
     const canvasEl = $('feedCanvas');
@@ -667,28 +680,37 @@
       $('feedCreatorName').textContent = state.feedFilter === 'following' ? 'No following reels yet' : '@robolens_lab';
       $('feedCreatorAvatar').textContent = 'R';
       $('feedFollowBtn').classList.add('hidden');
-      $('feedTaskCat').textContent = String(task.category || '').replace(/_/g, ' ');
       $('feedEpisodeDesc').textContent = state.feedFilter === 'following'
         ? 'Follow creators on For You to see their Reels here!'
         : task.description;
       $('feedHashtags').textContent = '#robotics #robolens';
-      $('feedMotionBadgeTxt').textContent = 'Motion Capture Ready';
-      $('feedMusicLabel').textContent = '🎵 ROBOLENS Original';
+      $('feedMusicLabel').textContent = 'ROBOLENS Original';
+      updateSoundButtonIcon();
       return;
     }
 
     if (canvasEl) canvasEl.classList.add('hidden');
     if (videoEl) {
-      videoEl.classList.remove('hidden');
+      const preset = reel.filter_preset || 'original';
+      videoEl.className = `feed-video filter-${preset}`;
       videoEl.muted = state.muted;
-      if (videoEl.getAttribute('data-reel-id') !== reel.id) {
+      const spd = parseFloat(String(reel.speed || '1x').replace('x', '')) || 1;
+      videoEl.playbackRate = spd;
+      const isNewReel = videoEl.getAttribute('data-reel-id') !== reel.id;
+      if (isNewReel) {
+        state.feedUserPaused = false;
         videoEl.setAttribute('data-reel-id', reel.id);
         videoEl.src = reel.video_url;
         videoEl.load();
       }
       if ($('app-main').classList.contains('active') && $('tab-home').classList.contains('active')) {
-        videoEl.play().catch(() => {});
-        $('feedPlayBadge')?.classList.add('hidden');
+        if (!state.feedUserPaused) {
+          videoEl.play().catch(() => {});
+          $('feedPlayBadge')?.classList.add('hidden');
+        } else {
+          videoEl.pause();
+          $('feedPlayBadge')?.classList.remove('hidden');
+        }
       }
     }
 
@@ -701,27 +723,25 @@
     const uname = creator.username || 'creator';
     $('feedCreatorName').textContent = `@${uname}`;
     $('feedCreatorAvatar').textContent = (creator.full_name || uname || 'R')[0].toUpperCase();
-    $('feedTaskCat').textContent = `${String(reel.motion_category || '').replace(/_/g, ' ')} · ${formatCompactCount(reel.views_count)} views`;
     $('feedEpisodeDesc').textContent = reel.caption || 'Real-world action reel';
     $('feedHashtags').textContent = (reel.hashtags || []).map((t) => `#${t}`).join(' ') || '#robotics';
-    $('feedMusicLabel').textContent = `🎵 ${reel.music_title || 'Original Sound'}`;
-    $('feedMotionBadgeTxt').textContent = `${Math.round(reel.robot_readiness_score || 0)}% Robot Ready · ${reel.motion_frames_count || 0} pts`;
+    $('feedMusicLabel').textContent = reel.music_title || 'Original Sound · ROBOLENS';
 
     const followBtn = $('feedFollowBtn');
     if (followBtn) {
       const isMe = state.user && creator.user_id === state.user.id;
       followBtn.classList.toggle('hidden', Boolean(isMe));
-      followBtn.textContent = creator.is_following ? 'Following' : '+ Follow';
+      followBtn.textContent = creator.is_following ? '✓' : '+';
       followBtn.classList.toggle('following', Boolean(creator.is_following));
     }
 
     $('railLikeBtn').classList.toggle('liked', Boolean(reel.is_liked));
     $('railLikeTxt').textContent = formatCompactCount(reel.likes_count);
     $('railCommentTxt').textContent = formatCompactCount(reel.comments_count);
-    $('railSaveBtn').classList.toggle('liked', Boolean(reel.is_saved));
+    $('railSaveBtn').classList.toggle('saved', Boolean(reel.is_saved));
     $('railSaveTxt').textContent = formatCompactCount(reel.saves_count);
     $('railShareTxt').textContent = reel.shares_count ? formatCompactCount(reel.shares_count) : 'Share';
-    $('feedMuteBtn').textContent = state.muted ? '🔇' : '🔊';
+    updateSoundButtonIcon();
   }
 
   async function openCommentsSheet() {
@@ -876,20 +896,49 @@
       return catOk && (!q || text.includes(q));
     });
 
-    $('discoverTaskList').innerHTML = list.length
-      ? list
-          .map((r) => `
-            <div class="reel-thumb-card" data-play-reel="${escapeHtml(r.id)}">
-              <img src="${escapeHtml(r.thumbnail_url || '/static/robolens-logo.png')}" alt="${escapeHtml(r.caption)}">
-              <div style="position:absolute; top:8px; left:8px; background:rgba(16,185,129,0.88); color:#042f2e; font-size:0.65rem; font-weight:800; padding:3px 7px; border-radius:999px;">🤖 ${Math.round(r.robot_readiness_score || 0)}%</div>
-              <div class="reel-thumb-overlay">
-                <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@${escapeHtml(r.creator?.username || 'creator')}</div>
-                <div style="font-size:0.66rem; color:#d4d4d8; margin-top:2px;">▶ ${formatCompactCount(r.views_count)} · ♥ ${formatCompactCount(r.likes_count)}</div>
+    if (!list.length) {
+      $('discoverTaskList').innerHTML = `<div class="m-card">No matching reels found.</div>`;
+      return;
+    }
+
+    const groups = new Map();
+    list.forEach((r) => {
+      const key = r.motion_category || 'robotics_motion';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    });
+
+    $('discoverTaskList').innerHTML = [...groups.entries()]
+      .map(([cat, items]) => {
+        const totalViews = items.reduce((acc, it) => acc + Number(it.views_count || 0), 0);
+        return `
+          <div class="discover-group">
+            <div class="discover-group-head">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <div class="discover-hash-badge">#</div>
+                <div>
+                  <div style="font-weight:800; font-size:0.88rem; color:#fff;">#${escapeHtml(cat)}</div>
+                  <div style="font-size:0.7rem; color:var(--text-muted);">Trending robot motion</div>
+                </div>
               </div>
+              <span class="discover-views-pill">${formatCompactCount(totalViews)} ›</span>
             </div>
-          `)
-          .join('')
-      : `<div class="m-card" style="grid-column:1/-1;">No matching reels found.</div>`;
+            <div class="discover-3strip">
+              ${items
+                .slice(0, 6)
+                .map((r) => `
+                  <div class="reel-thumb-card" data-play-reel="${escapeHtml(r.id)}">
+                    <img src="${escapeHtml(r.thumbnail_url || '/static/robolens-logo.png')}" alt="${escapeHtml(r.caption)}">
+                    <div style="position:absolute; top:6px; left:6px; background:rgba(16,185,129,0.9); color:#042f2e; font-size:0.6rem; font-weight:800; padding:2px 6px; border-radius:999px;">🤖 ${Math.round(r.robot_readiness_score || 0)}%</div>
+                    <div class="reel-thumb-overlay">▶ ${formatCompactCount(r.views_count)}</div>
+                  </div>
+                `)
+                .join('')}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   function openTaskDetail(task) {
@@ -915,13 +964,22 @@
         const notes = res.data || [];
         state.notifications = notes;
         box.innerHTML = notes.length
-          ? notes
+          ? `<div style="font-size:0.74rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">New</div>` +
+            notes
               .map((n) => `
-                <div class="m-card" ${n.reel_id ? `data-note-reel="${escapeHtml(n.reel_id)}"` : ''} style="cursor:${n.reel_id ? 'pointer' : 'default'};">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <div style="font-size:0.84rem; font-weight:600; color:#fff;">${escapeHtml(n.message)}</div>
-                    <span class="status-pill ${n.type === 'MOTION_READY' ? 'status-approved' : 'status-processing'}">${escapeHtml(n.type)}</span>
+                <div class="activity-row">
+                  <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                    <div class="profile-avatar-circle" style="width:40px; height:40px; font-size:0.86rem; flex-shrink:0;">${escapeHtml((n.actor_username || 'R')[0].toUpperCase())}</div>
+                    <div style="min-width:0;">
+                      <div style="font-size:0.82rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(n.actor_username ? `@${n.actor_username}` : 'ROBOLENS Motion')}</div>
+                      <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(n.message)}</div>
+                    </div>
                   </div>
+                  ${
+                    n.reel_id
+                      ? `<button type="button" class="activity-cta-btn" data-note-reel="${escapeHtml(n.reel_id)}">${n.type === 'MOTION_READY' ? 'View AI' : 'Watch'}</button>`
+                      : `<span class="activity-cta-btn" style="background:rgba(255,77,103,0.18); color:var(--coral);">${escapeHtml(n.type)}</span>`
+                  }
                 </div>
               `)
               .join('')
@@ -1045,17 +1103,24 @@
 
   async function renderProfileTab() {
     const name = state.user?.full_name || state.user?.email || 'Contributor';
-    $('meFullName').textContent = name;
+    $('meFullName').textContent = `${name} ▾`;
     $('meEmailRole').textContent = state.user ? `${state.user.email} · ${state.user.role}` : 'Guest';
     $('meAvatarCircle').textContent = name[0].toUpperCase();
 
     if (!state.user) {
       $('meUsernameTop').textContent = '@guest';
-      $('meBioText').textContent = 'Sign in to upload Reels & train robots!';
+      $('meBioText').textContent = 'Tap Edit profile or upload your first Reel!';
       $('meFollowingStat').textContent = '0';
       $('meFollowersStat').textContent = '0';
       $('meLikesStat').textContent = '0';
-      $('meReelsGrid').innerHTML = `<div class="m-card" style="grid-column:1/-1; text-align:center;">Sign in to see your Reels.</div>`;
+      $('meReelsGrid').innerHTML = `
+        <div class="profile-empty-upload">
+          <div style="font-size:2.1rem; margin-bottom:8px;">🎬</div>
+          <div style="font-weight:700; color:#fff; margin-bottom:4px;">Share your first action reel</div>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;">Record or upload video — ROBOLENS captures robot motion automatically.</div>
+          <button type="button" class="btn-coral" id="meEmptyUploadBtn" style="width:140px; height:40px; font-size:0.84rem; margin:0 auto;">Upload</button>
+        </div>
+      `;
       return;
     }
 
@@ -1068,7 +1133,7 @@
       state.mySocialProfile = p;
       state.profileReels = vidsRes.data || [];
       $('meUsernameTop').textContent = `@${p.username}`;
-      $('meBioText').textContent = p.bio || 'Physical AI Creator · Every Action Teaches AI';
+      $('meBioText').textContent = p.bio || 'Tap Edit profile to add bio';
       $('meFollowingStat').textContent = formatCompactCount(p.following_count);
       $('meFollowersStat').textContent = formatCompactCount(p.followers_count);
       $('meLikesStat').textContent = formatCompactCount(p.likes_received_count);
@@ -1082,7 +1147,14 @@
               </div>
             `)
             .join('')
-        : `<div class="m-card" style="grid-column:1/-1; text-align:center; color:var(--text-muted);">No reels in this tab yet.</div>`;
+        : `
+          <div class="profile-empty-upload">
+            <div style="font-size:2.1rem; margin-bottom:8px;">🎬</div>
+            <div style="font-weight:700; color:#fff; margin-bottom:4px;">${state.profileTab === 'posts' ? 'Share a motion reel' : `No ${state.profileTab} reels yet`}</div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;">Every video builds your creator feed &amp; robot motion dataset.</div>
+            ${state.profileTab === 'posts' ? `<button type="button" class="btn-coral" id="meEmptyUploadBtn" style="width:140px; height:40px; font-size:0.84rem; margin:0 auto;">Upload</button>` : ''}
+          </div>
+        `;
     } catch {
       // Keep basic profile view on transient error
     }
@@ -1093,42 +1165,58 @@
   // ---------------------------------------------------------------------------
   async function startCameraStudio(task) {
     state.selectedTask = task || currentFeedTask();
-    $('camTaskLabel').textContent = state.selectedTask.title;
+    $('camTaskLabel').textContent = state.selectedTask.title || 'Record or Upload Motion Reel';
     showScreen('screen-capture');
 
     const v = $('camVideoEl');
     const c = $('camCanvasEl');
+
+    // Immediately initialize canvas stream so Shutter works at 0ms even while camera permission prompts
+    v.classList.add('hidden');
+    c.classList.remove('hidden');
+    c.width = 720;
+    c.height = 1280;
+    const ctx = c.getContext('2d');
+    let tick = 0;
+    const draw = () => {
+      if (!$('screen-capture').classList.contains('active')) return;
+      tick++;
+      ctx.fillStyle = '#14161B';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#1F222A';
+      ctx.fillRect(60, 560, 600, 420);
+      const x = 160 + ((Math.sin(tick * 0.05) + 1) / 2) * 360;
+      ctx.fillStyle = '#FF4D67';
+      ctx.beginPath();
+      ctx.roundRect(x, 660, 80, 96, 16);
+      ctx.fill();
+      state.simAnimId = requestAnimationFrame(draw);
+    };
+    draw();
     try {
-      state.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      v.srcObject = state.stream;
-      v.classList.remove('hidden');
-      c.classList.add('hidden');
-    } catch {
-      v.classList.add('hidden');
-      c.classList.remove('hidden');
-      c.width = 720;
-      c.height = 1280;
-      const ctx = c.getContext('2d');
-      let tick = 0;
-      const draw = () => {
-        if (!$('screen-capture').classList.contains('active')) return;
-        tick++;
-        ctx.fillStyle = '#14161B';
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.fillStyle = '#1F222A';
-        ctx.fillRect(60, 560, 600, 420);
-        const x = 160 + ((Math.sin(tick * 0.05) + 1) / 2) * 360;
-        ctx.fillStyle = '#FF4D67';
-        ctx.beginPath();
-        ctx.roundRect(x, 660, 80, 96, 16);
-        ctx.fill();
-        state.simAnimId = requestAnimationFrame(draw);
-      };
-      draw();
       state.stream = c.captureStream(30);
+    } catch {
+      state.stream = null;
+    }
+
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        if (!$('screen-capture').classList.contains('active')) {
+          camStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        cancelAnimationFrame(state.simAnimId);
+        state.stream = camStream;
+        v.srcObject = camStream;
+        v.classList.remove('hidden');
+        c.classList.add('hidden');
+      } catch {
+        // Keep ready canvas simulation stream
+      }
     }
   }
 
@@ -1162,11 +1250,53 @@
       btn.classList.remove('recording');
       return;
     }
-    if (!state.stream) return;
+    if (state.countdownBusy) return;
+    if (!state.stream) {
+      toast('Camera stream unavailable — tap Upload Video to pick a file.');
+      return;
+    }
+    if (typeof MediaRecorder === 'undefined') {
+      toast('Browser recording unsupported — tap Upload Video to pick a file.');
+      return;
+    }
+    if (state.studioCountdownSec > 0) {
+      state.countdownBusy = true;
+      let rem = state.studioCountdownSec;
+      const ov = $('camCountdownOverlay');
+      if (ov) { ov.textContent = String(rem); ov.classList.remove('hidden'); }
+      const cdTimer = setInterval(() => {
+        rem--;
+        if (rem <= 0) {
+          clearInterval(cdTimer);
+          ov?.classList.add('hidden');
+          state.countdownBusy = false;
+          beginMediaRecording();
+        } else if (ov) {
+          ov.textContent = String(rem);
+        }
+      }, 1000);
+      return;
+    }
+    beginMediaRecording();
+  }
+
+  function beginMediaRecording() {
+    const btn = $('camShutterBtn');
     state.abortRecording = false;
     state.chunks = [];
-    const mime = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : 'video/mp4';
-    const rec = new MediaRecorder(state.stream, { mimeType: mime });
+    const preferred = MediaRecorder.isTypeSupported?.('video/webm') ? 'video/webm' : 'video/mp4';
+    let rec;
+    try {
+      rec = new MediaRecorder(state.stream, { mimeType: preferred });
+    } catch {
+      try {
+        rec = new MediaRecorder(state.stream);
+      } catch (err) {
+        toast(`Could not start recorder: ${err.message}. Use Upload Video.`);
+        return;
+      }
+    }
+    const actualMime = rec.mimeType || preferred || 'video/webm';
     state.recorder = rec;
     rec.ondataavailable = (e) => { if (e.data?.size) state.chunks.push(e.data); };
     rec.onstop = async () => {
@@ -1175,18 +1305,22 @@
         state.chunks = [];
         return;
       }
-      const blob = new Blob(state.chunks, { type: mime });
+      const blob = new Blob(state.chunks, { type: actualMime });
+      if (!blob.size) {
+        toast('Recording too short — record for 1–2 seconds or tap Upload Video.');
+        return;
+      }
       state.mediaBlob = blob;
-      state.mediaName = `capture_${Date.now()}.webm`;
-      state.mediaMime = mime;
-      state.mediaSha256 = await computeSha256(blob);
+      state.mediaName = `capture_${Date.now()}.${actualMime.includes('mp4') ? 'mp4' : 'webm'}`;
+      state.mediaMime = actualMime;
+      state.mediaSha256 = blob.size <= 15 * 1024 * 1024 ? await computeSha256(blob) : 'ready';
       const pv = $('previewVideoEl');
       if (pv) {
         if (pv.src && pv.src.startsWith('blob:')) URL.revokeObjectURL(pv.src);
         pv.src = URL.createObjectURL(blob);
       }
       $('previewDurationTxt').textContent = `Captured ${state.recSeconds}s · ${(blob.size / 1024).toFixed(0)} KB`;
-      $('previewHashTxt').textContent = `SHA-256: ${state.mediaSha256.slice(0, 20)}...`;
+      $('previewHashTxt').textContent = state.mediaSha256 === 'ready' ? 'Ready to post' : `SHA-256: ${state.mediaSha256.slice(0, 16)}...`;
       showScreen('screen-video-preview');
     };
     rec.start(250);
@@ -1231,21 +1365,40 @@
 
     try {
       setProg(25, 'Uploading video stream to ROBOLENS...');
-      const form = new FormData();
-      form.append('file', state.mediaBlob, state.mediaName || 'reel.webm');
-      form.append('caption', ($('reelCaptionInput')?.value || '').trim() || 'Real-world action reel');
-      form.append('hashtags', ($('reelTagsInput')?.value || '').trim() || '#robotics #motion');
-      form.append('motion_category', $('reelMotionCategory')?.value || 'tabletop_manipulation');
-      form.append('capture_motion_for_robots', $('reelCaptureMotionCheck')?.checked ? 'true' : 'false');
+      const buildForm = () => {
+        const form = new FormData();
+        form.append('file', state.mediaBlob, state.mediaName || 'reel.webm');
+        form.append('caption', ($('reelCaptionInput')?.value || '').trim() || 'Real-world action reel');
+        form.append('hashtags', ($('reelTagsInput')?.value || '').trim() || '#viral #robolens');
+        form.append('music_title', state.studioMusicTitle || 'Original Sound · ROBOLENS');
+        form.append('motion_category', $('reelMotionCategory')?.value || 'tabletop_manipulation');
+        form.append('capture_motion_for_robots', $('reelCaptureMotionCheck')?.checked ? 'true' : 'false');
+        form.append('filter_preset', state.studioFilter || 'original');
+        form.append('visibility', $('reelVisibilitySelect')?.value || 'everyone');
+        form.append('allow_comments', $('reelAllowCommentsCheck')?.checked ? 'true' : 'false');
+        form.append('speed', state.studioSpeed || '1x');
+        form.append('cover_time_ms', String(state.studioCoverMs || 0));
+        return form;
+      };
 
       setProg(65, 'Extracting body/hand movement trajectory for robot training...');
-      const resp = await fetch(`${API_BASE}/reels/upload`, {
+      let resp = await fetch(`${API_BASE}/reels/upload`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${getToken()}` },
-        body: form,
+        body: buildForm(),
       });
+      if (resp.status === 401) {
+        const refreshed = (await tryRefreshSession()) || (await ensureCreatorSession());
+        if (refreshed) {
+          resp = await fetch(`${API_BASE}/reels/upload`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${getToken()}` },
+            body: buildForm(),
+          });
+        }
+      }
       const json = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(json.error?.message || json.detail || 'Upload failed');
+      if (!resp.ok) throw new Error(json.error?.message || json.detail || `Upload failed (${resp.status})`);
 
       const newReel = json.data;
       state.feedFilter = 'for_you';
@@ -1253,6 +1406,8 @@
       state.reels.unshift(newReel);
       state.reelIdx = 0;
       state.lastUploadedReelId = newReel.id;
+      renderDiscover();
+      renderProfileTab();
 
       $('upTitle').textContent = 'Reel Live & Motion Captured!';
       setProg(
@@ -1262,11 +1417,13 @@
           : 'Reel published to feed!'
       );
       $('upDoneBtn').classList.remove('hidden');
+      toast('Reel posted successfully!');
     } catch (e) {
       $('upTitle').textContent = 'Upload Failed';
       $('upDoneBtn').textContent = 'Close & Retry';
       setProg(0, e.message);
       $('upDoneBtn').classList.remove('hidden');
+      toast(e.message);
     }
   }
 
@@ -1554,14 +1711,12 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
     $('fabCaptureBtn').addEventListener('click', () => startCameraStudio(currentFeedTask()));
-    $('feedSearchBtn').addEventListener('click', () => switchTab('discover'));
-    $('feedSignInBtn')?.addEventListener('click', () => showScreen('screen-lets-in'));
-    $('feedMuteBtn').addEventListener('click', (e) => {
+    $('feedMuteBtn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       state.muted = !state.muted;
       const v = $('feedVideoEl');
       if (v) v.muted = state.muted;
-      $('feedMuteBtn').textContent = state.muted ? '🔇' : '🔊';
+      updateSoundButtonIcon();
     });
     const stepReel = (delta) => {
       if (!state.reels.length) return;
@@ -1574,7 +1729,7 @@
       e.stopPropagation();
       stepReel(-1);
     });
-    $('feedNextBtn').addEventListener('click', (e) => {
+    $('feedNextBtn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       stepReel(1);
     });
@@ -1614,14 +1769,43 @@
       }
     };
 
-    // Single tap play/pause + Double tap heart + Touch swipe + Mouse wheel + Arrow keys
+    function toggleFeedPlayPause() {
+      const v = $('feedVideoEl');
+      if (v && !v.classList.contains('hidden')) {
+        if (v.paused) {
+          state.feedUserPaused = false;
+          v.play().catch(() => {});
+          $('feedPlayBadge')?.classList.add('hidden');
+        } else {
+          state.feedUserPaused = true;
+          v.pause();
+          $('feedPlayBadge')?.classList.remove('hidden');
+        }
+        return;
+      }
+      if (state.feedAnimId) {
+        cancelAnimationFrame(state.feedAnimId);
+        state.feedAnimId = null;
+        state.feedUserPaused = true;
+        $('feedPlayBadge')?.classList.remove('hidden');
+      } else {
+        state.feedUserPaused = false;
+        startFeedCanvas();
+        $('feedPlayBadge')?.classList.add('hidden');
+      }
+    }
+
+    // Single tap play/pause + Double tap heart + Touch swipe + Mouse wheel + Arrow/Space keys
     let touchStartY = 0;
-    let lastTapTs = 0;
+    let tapTimerId = null;
     let wheelLock = 0;
     $('feedTouchArea').addEventListener('touchstart', (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
     $('feedTouchArea').addEventListener('touchend', (e) => {
       const dy = touchStartY - e.changedTouches[0].clientY;
-      if (Math.abs(dy) > 45) stepReel(dy > 0 ? 1 : -1);
+      if (Math.abs(dy) > 45) {
+        if (tapTimerId) { clearTimeout(tapTimerId); tapTimerId = null; }
+        stepReel(dy > 0 ? 1 : -1);
+      }
     });
     $('feedTouchArea').addEventListener('wheel', (e) => {
       if (Math.abs(e.deltaY) < 25) return;
@@ -1635,28 +1819,25 @@
       if (!$('app-main')?.classList.contains('active') || !$('tab-home')?.classList.contains('active')) return;
       if (e.key === 'ArrowDown') { e.preventDefault(); stepReel(1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); stepReel(-1); }
+      else if (e.key === ' ') { e.preventDefault(); toggleFeedPlayPause(); }
     });
     $('feedVideoEl').addEventListener('error', () => {
       $('feedVideoEl').classList.add('hidden');
       $('feedCanvas')?.classList.remove('hidden');
       startFeedCanvas();
     });
-    $('feedVideoEl').addEventListener('click', () => {
-      const now = Date.now();
-      if (now - lastTapTs < 280) {
+    $('feedTouchArea').addEventListener('click', (e) => {
+      if (e.target.closest('button, a, input, select, textarea, .feed-rail, .feed-top-tabs')) return;
+      if (tapTimerId) {
+        clearTimeout(tapTimerId);
+        tapTimerId = null;
         triggerLikeReel(true);
-        lastTapTs = 0;
         return;
       }
-      lastTapTs = now;
-      const v = $('feedVideoEl');
-      if (v.paused) {
-        v.play().catch(() => {});
-        $('feedPlayBadge').classList.add('hidden');
-      } else {
-        v.pause();
-        $('feedPlayBadge').classList.remove('hidden');
-      }
+      tapTimerId = setTimeout(() => {
+        tapTimerId = null;
+        toggleFeedPlayPause();
+      }, 220);
     });
 
     $('feedCreatorBtn').addEventListener('click', () => {
@@ -1678,8 +1859,7 @@
         toast(e.message);
       }
     });
-    $('feedMotionChip').addEventListener('click', () => openMotionInspector(currentReel()));
-    $('railMotionBtn').addEventListener('click', () => openMotionInspector(currentReel()));
+    $('railMotionBtn')?.addEventListener('click', () => openMotionInspector(currentReel()));
 
     // Rail Actions
     $('railLikeBtn').addEventListener('click', () => triggerLikeReel(false));
@@ -1741,14 +1921,16 @@
           } else if (action === 'Robot Motion') {
             if (reel.trajectory_url) window.open(reel.trajectory_url, '_blank', 'noopener');
             else openMotionInspector(reel);
+          } else if (action === 'Report Reel') {
+            showScreen('screen-report');
+            return;
           }
         } catch (e) {
           toast(e.message);
         }
       });
     });
-    $('railReportBtn').addEventListener('click', () => showScreen('screen-report'));
-    $('reportBackBtn').addEventListener('click', () => showScreen('app-main'));
+    $('reportBackBtn')?.addEventListener('click', () => showScreen('app-main'));
     $('reportCancelBtn').addEventListener('click', () => showScreen('app-main'));
     $('reportSubmitBtn').addEventListener('click', () => {
       const reason = document.querySelector('input[name="reportReason"]:checked')?.value || 'Quality issue';
@@ -1782,20 +1964,25 @@
     // Camera & Upload Reel
     $('camCloseBtn').addEventListener('click', () => showScreen('app-main'));
     $('camShutterBtn').addEventListener('click', toggleShutter);
+    $('camUploadBtn')?.addEventListener('click', () => $('camFilePicker')?.click());
     $('camFilePicker').addEventListener('change', async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       state.mediaBlob = f;
       state.mediaName = f.name;
       state.mediaMime = f.type || 'video/mp4';
-      state.mediaSha256 = await computeSha256(f);
+      state.mediaSha256 = f.size <= 15 * 1024 * 1024 ? await computeSha256(f) : 'ready';
       const pv = $('previewVideoEl');
       if (pv) {
         if (pv.src && pv.src.startsWith('blob:')) URL.revokeObjectURL(pv.src);
         pv.src = URL.createObjectURL(f);
       }
-      $('previewDurationTxt').textContent = `${f.name} (${(f.size / 1024).toFixed(0)} KB)`;
-      $('previewHashTxt').textContent = `SHA-256: ${state.mediaSha256.slice(0, 20)}...`;
+      const kb = f.size >= 1024 * 1024
+        ? `${(f.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(f.size / 1024))} KB`;
+      $('previewDurationTxt').textContent = `${f.name} (${kb})`;
+      $('previewHashTxt').textContent = state.mediaSha256 === 'ready' ? 'Ready to post' : `SHA-256: ${state.mediaSha256.slice(0, 16)}...`;
+      e.target.value = '';
       showScreen('screen-video-preview');
     });
     $('previewUploadBtn').addEventListener('click', executeUpload);
@@ -1824,14 +2011,20 @@
       if (qaCard) inspectSubmissionSheet(qaCard.dataset.qaId, true);
     });
 
-    // Profile Tabs & Settings
-    $('meSettingsOpenBtn').addEventListener('click', () => {
-      $('meSettingsCard').classList.toggle('hidden');
+    // Profile Tabs & Reference Settings Screen (Screen 2 & 3)
+    $('meSettingsOpenBtn')?.addEventListener('click', () => showScreen('screen-settings'));
+    $('settingsBackBtn')?.addEventListener('click', () => {
+      showScreen('app-main');
+      switchTab('profile');
     });
-    $('meExportMotionBtn').addEventListener('click', () => {
+    const exportMotionBundle = () => {
       window.open(`${API_BASE}/reels/motion/export`, '_blank', 'noopener');
       toast('Downloading LeRobot Motion Dataset JSON...');
-    });
+    };
+    $('meExportMotionBtn')?.addEventListener('click', exportMotionBundle);
+    $('meQuickExportBtn')?.addEventListener('click', exportMotionBundle);
+    $('setExportMotionBtn')?.addEventListener('click', exportMotionBundle);
+
     $('profileReelsTabs').addEventListener('click', (e) => {
       const pill = e.target.closest('[data-profile-tab]');
       if (!pill) return;
@@ -1839,27 +2032,225 @@
       document.querySelectorAll('[data-profile-tab]').forEach((b) => b.classList.toggle('active', b === pill));
       renderProfileTab();
     });
+    $('meBookmarkBtn')?.addEventListener('click', () => {
+      state.profileTab = 'saved';
+      document.querySelectorAll('[data-profile-tab]').forEach((b) => b.classList.toggle('active', b.dataset.profileTab === 'saved'));
+      renderProfileTab();
+    });
     $('meReelsGrid').addEventListener('click', (e) => {
+      const emptyBtn = e.target.closest('#meEmptyUploadBtn');
+      if (emptyBtn) { startCameraStudio(currentFeedTask()); return; }
       const card = e.target.closest('[data-prof-reel]');
       if (card) playReelById(card.dataset.profReel);
     });
 
-    // Profile Actions
-    $('meEditProfileBtn').addEventListener('click', () => {
+    // TikTok Studio: Filters, Sounds, Countdown, Cover, Quick Hashtags/@Mentions
+    const STUDIO_FILTERS = [
+      { id: 'original', label: 'Original' },
+      { id: 'vivid', label: 'Vivid' },
+      { id: 'warm', label: 'Warm' },
+      { id: 'coral', label: 'Cyber Coral' },
+      { id: 'mono', label: 'B&W Mono' },
+      { id: 'cinema', label: 'Cinema' },
+      { id: 'cool', label: 'Cool' },
+      { id: 'glow', label: 'Beauty Glow' },
+    ];
+    const STUDIO_TRACKS = [
+      { title: 'Original Sound · ROBOLENS', artist: 'Mic / Video Audio', bpm: 0 },
+      { title: 'Neon Pulse Beat', artist: 'ROBOLENS Studio', bpm: 122 },
+      { title: 'Lo-Fi Chill Groove', artist: 'Midnight Vibes', bpm: 88 },
+      { title: 'Cyber Synth Drive', artist: 'Future Bass', bpm: 132 },
+      { title: 'Acoustic Sunbeam', artist: 'Indie Guitar', bpm: 102 },
+      { title: 'Trap Bass Drop', artist: 'Trending Reels', bpm: 140 },
+    ];
+
+    const applyStudioFilter = (filterId) => {
+      state.studioFilter = filterId || 'original';
+      const camV = $('camVideoEl');
+      const prevV = $('previewVideoEl');
+      if (camV) camV.style.filter = '';
+      if (camV) camV.className = `filter-${state.studioFilter}`;
+      if (prevV) prevV.className = `filter-${state.studioFilter}`;
+      const match = STUDIO_FILTERS.find((f) => f.id === state.studioFilter);
+      if ($('previewFilterBadge')) $('previewFilterBadge').textContent = match ? match.label : 'Original';
+      document.querySelectorAll('[data-filter-id]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.filterId === state.studioFilter);
+      });
+    };
+
+    const renderStudioFilters = () => {
+      const html = STUDIO_FILTERS.map((f) =>
+        `<button type="button" class="filter-chip ${f.id === state.studioFilter ? 'active' : ''}" data-filter-id="${f.id}">${f.label}</button>`
+      ).join('');
+      if ($('camFilterStrip')) $('camFilterStrip').innerHTML = html;
+      if ($('previewFilterStrip')) $('previewFilterStrip').innerHTML = html;
+    };
+    renderStudioFilters();
+
+    document.addEventListener('click', (e) => {
+      const fBtn = e.target.closest('[data-filter-id]');
+      if (fBtn) applyStudioFilter(fBtn.dataset.filterId);
+    });
+
+    const previewBeatAudio = (bpm) => {
+      if (!bpm) { toast('Using Original Video Audio'); return; }
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        state.audioCtx = state.audioCtx || new AudioCtor();
+        const ctx = state.audioCtx;
+        const now = ctx.currentTime;
+        const step = 60 / bpm;
+        for (let i = 0; i < 4; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(i % 2 === 0 ? 180 : 340, now + i * step);
+          gain.gain.setValueAtTime(0.14, now + i * step);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * step + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * step);
+          osc.stop(now + i * step + 0.18);
+        }
+      } catch {}
+    };
+
+    const renderSoundTracks = () => {
+      const q = ($('soundSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = STUDIO_TRACKS.filter((t) =>
+        !q || t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
+      );
+      if (!$('soundTracksList')) return;
+      $('soundTracksList').innerHTML = filtered.map((t) => {
+        const active = state.studioMusicTitle === t.title;
+        return `
+          <div class="sound-row">
+            <button type="button" class="back-btn" data-play-bpm="${t.bpm}" title="Preview Sound" style="width:36px; height:36px; flex-shrink:0;">▶</button>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; font-size:0.86rem;">${escapeHtml(t.title)}</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(t.artist)}${t.bpm ? ` · ${t.bpm} BPM` : ''}</div>
+            </div>
+            <button type="button" class="${active ? 'btn-coral' : 'follow-mini-btn'}" style="width:auto; height:32px; padding:0 14px; font-size:0.74rem;" data-pick-sound="${escapeHtml(t.title)}" data-pick-bpm="${t.bpm}">${active ? 'Selected' : 'Use'}</button>
+          </div>
+        `;
+      }).join('');
+    };
+
+    const openSoundSheet = () => {
+      renderSoundTracks();
+      openSheet('sheet-sounds');
+    };
+    $('camSoundPill')?.addEventListener('click', openSoundSheet);
+    $('previewSongBtn')?.addEventListener('click', openSoundSheet);
+    $('previewSongTopBtn')?.addEventListener('click', openSoundSheet);
+    $('soundSearchInput')?.addEventListener('input', renderSoundTracks);
+    $('soundTracksList')?.addEventListener('click', (e) => {
+      const playBtn = e.target.closest('[data-play-bpm]');
+      if (playBtn) { previewBeatAudio(Number(playBtn.dataset.playBpm || 0)); return; }
+      const pickBtn = e.target.closest('[data-pick-sound]');
+      if (pickBtn) {
+        state.studioMusicTitle = pickBtn.dataset.pickSound;
+        previewBeatAudio(Number(pickBtn.dataset.pickBpm || 0));
+        if ($('camSoundPill')) $('camSoundPill').textContent = `🎵 ${state.studioMusicTitle.slice(0, 22)}`;
+        if ($('previewSongName')) $('previewSongName').textContent = `${state.studioMusicTitle} ›`;
+        closeSheet('sheet-sounds');
+        toast(`Selected sound: ${state.studioMusicTitle}`);
+      }
+    });
+
+    $('camFlipBtn')?.addEventListener('click', () => {
+      state.studioFlipped = !state.studioFlipped;
+      if ($('camVideoEl')) $('camVideoEl').style.transform = state.studioFlipped ? 'scaleX(-1)' : '';
+      toast(state.studioFlipped ? 'Mirror mode ON' : 'Mirror mode OFF');
+    });
+    $('camSpeedBtn')?.addEventListener('click', () => {
+      const speeds = ['0.5x', '1x', '1.5x', '2x'];
+      const next = speeds[(speeds.indexOf(state.studioSpeed) + 1) % speeds.length];
+      state.studioSpeed = next;
+      if ($('camSpeedLbl')) $('camSpeedLbl').textContent = next;
+      if ($('previewVideoEl')) $('previewVideoEl').playbackRate = parseFloat(next) || 1;
+      toast(`Speed set to ${next}`);
+    });
+    $('camFilterToolBtn')?.addEventListener('click', () => $('camFilterStrip')?.classList.toggle('hidden'));
+    $('camEffectsBtn')?.addEventListener('click', () => {
+      applyStudioFilter(state.studioFilter === 'glow' ? 'original' : 'glow');
+      toast(state.studioFilter === 'glow' ? 'Beauty Glow filter ON' : 'Beauty Glow OFF');
+    });
+    $('camCountdownBtn')?.addEventListener('click', () => {
+      const opts = [0, 3, 10];
+      const next = opts[(opts.indexOf(state.studioCountdownSec) + 1) % opts.length];
+      state.studioCountdownSec = next;
+      if ($('camCountdownLbl')) $('camCountdownLbl').textContent = next ? `${next}s` : 'Timer';
+      toast(next ? `Countdown timer: ${next}s` : 'Countdown timer OFF');
+    });
+    $('camReticleBtn')?.addEventListener('click', () => $('camReticleBox')?.classList.toggle('hidden'));
+    $('camModeUploadLink')?.addEventListener('click', () => $('camFilePicker')?.click());
+    $('camDurationRow')?.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-cam-dur]');
+      if (!pill) return;
+      document.querySelectorAll('[data-cam-dur]').forEach((b) => b.classList.toggle('active', b === pill));
+      toast(`Max reel duration set to ${pill.textContent}`);
+    });
+
+    $('previewCoverRange')?.addEventListener('input', (e) => {
+      const pct = Number(e.target.value || 0);
+      const pv = $('previewVideoEl');
+      const dur = pv && pv.duration && Number.isFinite(pv.duration) ? pv.duration : 4;
+      const targetSec = (pct / 100) * dur;
+      state.studioCoverMs = Math.round(targetSec * 1000);
+      if (pv && Number.isFinite(targetSec)) {
+        try { pv.currentTime = targetSec; } catch {}
+      }
+      if ($('previewCoverTimeLbl')) $('previewCoverTimeLbl').textContent = `${targetSec.toFixed(1)}s`;
+    });
+
+    $('quickTagChips')?.addEventListener('click', (e) => {
+      const tagBtn = e.target.closest('[data-add-tag], [data-add-mention]');
+      if (!tagBtn) return;
+      const token = tagBtn.dataset.addTag || tagBtn.dataset.addMention;
+      const cap = $('reelCaptionInput');
+      if (cap && !cap.value.includes(token)) {
+        cap.value = `${cap.value.trim()} ${token}`.trim();
+      }
+      if (tagBtn.dataset.addTag && $('reelTagsInput')) {
+        const ti = $('reelTagsInput');
+        if (!ti.value.includes(token)) ti.value = `${ti.value.trim()} ${token}`.trim();
+      }
+    });
+
+    // Profile & Settings Actions
+    const openEditProf = () => {
       state.standaloneEdit = true;
       prefillProfileForm();
       showScreen('screen-fill-profile');
+    };
+    $('meEditProfileBtn').addEventListener('click', openEditProf);
+    $('setManageAccBtn')?.addEventListener('click', openEditProf);
+    $('setPinBtn')?.addEventListener('click', () => {
+      state.standaloneEdit = true;
+      state.pin = '';
+      renderCodeBoxes('pinBoxesRow', '', true);
+      showScreen('screen-create-pin');
+    });
+    $('setShareProfileBtn')?.addEventListener('click', async () => {
+      if (navigator.clipboard) await navigator.clipboard.writeText(window.location.origin).catch(() => {});
+      toast('Profile link copied!');
+    });
+    $('setNotifBtn')?.addEventListener('click', () => {
+      showScreen('app-main');
+      switchTab('inbox');
+    });
+    $('setWatchHistoryBtn')?.addEventListener('click', () => {
+      state.inboxMode = 'mine';
+      document.querySelectorAll('[data-inbox-mode]').forEach((b) => b.classList.toggle('active', b.dataset.inboxMode === 'mine'));
+      showScreen('app-main');
+      switchTab('inbox');
     });
     $('meEditInterestsBtn').addEventListener('click', () => {
       state.standaloneEdit = true;
       renderInterests();
       showScreen('screen-interests');
-    });
-    $('meEditPinBtn').addEventListener('click', () => {
-      state.standaloneEdit = true;
-      state.pin = '';
-      renderCodeBoxes('pinBoxesRow', '', true);
-      showScreen('screen-create-pin');
     });
     $('meReplayTourBtn').addEventListener('click', () => {
       state.onbIndex = 0;

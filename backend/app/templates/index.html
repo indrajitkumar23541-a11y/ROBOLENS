@@ -8,17 +8,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/app.css?v=7">
 </head>
 <body>
   <div class="app-viewport" id="appViewport">
-    <!-- 1. SPLASH SCREEN (Row 1 Col 1) -->
+    <!-- 1. SPLASH SCREEN (Reference Screen 1) -->
     <section class="screen active" id="screen-splash">
       <div class="splash-center">
         <div class="splash-logo-box">
           <img src="/static/robolens-logo.png" alt="ROBOLENS Official Logo" class="splash-logo-img">
         </div>
-        <svg class="coral-spinner" viewBox="0 0 50 50">
+        <div style="font-size:1.35rem; font-weight:800; letter-spacing:0.12em; color:#fff; margin-top:14px;">ROBOLENS</div>
+        <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Every Action Teaches AI</div>
+        <svg class="coral-spinner" style="margin-top:26px;" viewBox="0 0 50 50">
           <circle cx="25" cy="7" r="4.2" fill="#FF4D67"/>
           <circle cx="37.7" cy="12.3" r="3.8" fill="#FF4D67" opacity="0.88"/>
           <circle cx="43" cy="25" r="3.4" fill="#FF4D67" opacity="0.74"/>
@@ -440,7 +442,7 @@
     <!-- 25-30. MAIN APP SHELL (Home Vertical Feed + Discover + Capture + Inbox + Profile) -->
     <div class="app-tabs-shell" id="app-main">
       <div class="tab-body">
-        <!-- TAB 1: HOME VERTICAL REELS FEED (TikTok-Style + Robot Motion Capture) -->
+        <!-- TAB 1: HOME VERTICAL REELS FEED (Reference Screen 4 + ROBOLENS Coral/Dark Theme) -->
         <section class="tab-pane active" id="tab-home">
           <div class="feed-full" id="feedTouchArea">
             <video id="feedVideoEl" class="feed-video" autoplay loop muted playsinline preload="auto"></video>
@@ -449,168 +451,196 @@
             <div class="feed-heart-burst" id="feedHeartBurst">♥</div>
             <div class="feed-play-badge hidden" id="feedPlayBadge">▶</div>
 
-            <div class="feed-top-overlay">
+            <div class="feed-top-overlay" style="justify-content:center; position:relative;">
               <div class="feed-top-tabs">
                 <button class="feed-top-tab" data-feed-filter="following">Following</button>
                 <button class="feed-top-tab active" data-feed-filter="for_you">For You</button>
               </div>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <button class="follow-mini-btn hidden" id="feedSignInBtn" style="padding:6px 11px; font-size:0.72rem;">Sign In</button>
-                <button class="back-btn" id="feedMuteBtn" title="Toggle Sound" style="width:36px; height:36px; font-size:0.95rem; background:rgba(24,26,32,0.65);">🔇</button>
-                <button class="back-btn" id="feedSearchBtn" title="Search Reels" style="width:36px; height:36px; font-size:0.95rem; background:rgba(24,26,32,0.65);">🔍</button>
-              </div>
+              <button type="button" class="feed-sound-btn" id="feedMuteBtn" title="Toggle Sound" aria-label="Toggle Sound">
+                <svg id="feedSoundSvgMuted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.22"/>
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <line x1="22" y1="9" x2="16" y2="15"/>
+                  <line x1="16" y1="9" x2="22" y2="15"/>
+                </svg>
+                <svg id="feedSoundSvgOn" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.22"/>
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+              </button>
             </div>
 
             <div class="feed-bottom-overlay">
-              <div style="flex:1; min-width:0;">
-                <div style="display:flex; align-items:center; gap:9px; margin-bottom:8px;">
-                  <button type="button" id="feedCreatorBtn" style="background:none; border:none; padding:0; display:flex; align-items:center; gap:9px; cursor:pointer; color:#fff; text-align:left;">
-                    <div class="profile-avatar-circle" id="feedCreatorAvatar" style="width:36px; height:36px; font-size:0.88rem; border-color:var(--coral);">R</div>
-                    <div>
-                      <div style="font-weight:800; font-size:0.94rem;" id="feedCreatorName">@robolens_lab</div>
-                      <div style="font-size:0.72rem; color:var(--text-sec);" id="feedTaskCat">Tabletop Manipulation</div>
-                    </div>
-                  </button>
-                  <button type="button" class="follow-mini-btn" id="feedFollowBtn">+ Follow</button>
-                </div>
-                <div style="font-size:0.86rem; color:#fff; line-height:1.38; margin-bottom:6px;" id="feedEpisodeDesc">Tabletop cup pick &amp; place arc — clean wrist trajectory for robot imitation!</div>
-                <div style="font-size:0.74rem; color:var(--coral-bright); font-weight:700; margin-bottom:8px;" id="feedHashtags">#robotics #manipulation #physicalai</div>
-                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                  <button type="button" class="motion-chip-btn" id="feedMotionChip">🤖 <span id="feedMotionBadgeTxt">92% Robot Ready</span></button>
-                  <span style="font-size:0.72rem; color:var(--text-sec); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;" id="feedMusicLabel">🎵 RoboBeats</span>
+              <div style="flex:1; min-width:0; padding-bottom:6px;">
+                <button type="button" id="feedCreatorBtn" style="background:none; border:none; padding:0; cursor:pointer; color:#fff; text-align:left; margin-bottom:6px; display:block;">
+                  <span style="font-weight:800; font-size:1.02rem; text-shadow:0 1px 4px rgba(0,0,0,0.6);" id="feedCreatorName">@robolens_lab</span>
+                </button>
+                <div style="font-size:0.87rem; color:#fff; line-height:1.38; margin-bottom:5px; text-shadow:0 1px 4px rgba(0,0,0,0.6);" id="feedEpisodeDesc">Tabletop cup pick &amp; place arc — clean wrist trajectory!</div>
+                <div style="font-size:0.78rem; color:var(--coral-bright); font-weight:700; margin-bottom:8px; text-shadow:0 1px 4px rgba(0,0,0,0.6);" id="feedHashtags">#robotics #manipulation #physicalai</div>
+                <div style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:#f1f5f9; font-weight:600; text-shadow:0 1px 4px rgba(0,0,0,0.6);">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px;" id="feedMusicLabel">Original Sound · ROBOLENS</span>
                 </div>
               </div>
 
               <div class="feed-rail">
-                <button class="rail-item" id="railLikeBtn">
-                  <span class="rail-circle">♥</span>
+                <div class="rail-avatar-wrap">
+                  <button type="button" class="profile-avatar-circle rail-avatar-btn" id="feedCreatorAvatar" title="View Creator">R</button>
+                  <button type="button" class="rail-follow-plus" id="feedFollowBtn" title="Follow">+</button>
+                </div>
+                <button class="rail-item" id="railLikeBtn" aria-label="Like">
+                  <span class="rail-tik-icon">
+                    <svg class="tik-svg-icon tik-heart" width="32" height="32" viewBox="0 0 48 48" fill="currentColor">
+                      <path d="M24 41.7l-2.3-2.1C11.4 30.3 5 24.5 5 17.3 5 11.4 9.6 7 15.4 7c3.3 0 6.5 1.6 8.6 4.1C26.1 8.6 29.3 7 32.6 7 38.4 7 43 11.4 43 17.3c0 7.2-6.4 13-16.7 22.3L24 41.7z"/>
+                    </svg>
+                  </span>
                   <span id="railLikeTxt">248</span>
                 </button>
-                <button class="rail-item" id="railCommentBtn">
-                  <span class="rail-circle">💬</span>
+                <button class="rail-item" id="railCommentBtn" aria-label="Comments">
+                  <span class="rail-tik-icon">
+                    <svg class="tik-svg-icon" width="30" height="30" viewBox="0 0 48 48" fill="currentColor">
+                      <path d="M24 6C13 6 4 13.7 4 23.2c0 5.3 2.8 10 7.2 13.2L9.4 43l7.9-3.6c2.1.6 4.4.9 6.7.9 11 0 20-7.7 20-17.1C44 13.7 35 6 24 6z"/>
+                      <circle cx="16.5" cy="23.2" r="2.3" fill="#181A20"/>
+                      <circle cx="24" cy="23.2" r="2.3" fill="#181A20"/>
+                      <circle cx="31.5" cy="23.2" r="2.3" fill="#181A20"/>
+                    </svg>
+                  </span>
                   <span id="railCommentTxt">0</span>
                 </button>
-                <button class="rail-item" id="railSaveBtn">
-                  <span class="rail-circle">🔖</span>
+                <button class="rail-item" id="railSaveBtn" aria-label="Save">
+                  <span class="rail-tik-icon">
+                    <svg class="tik-svg-icon tik-save" width="29" height="29" viewBox="0 0 48 48" fill="currentColor">
+                      <path d="M12 7h24a3 3 0 0 1 3 3v31l-15-9.2L9 41V10a3 3 0 0 1 3-3z"/>
+                    </svg>
+                  </span>
                   <span id="railSaveTxt">0</span>
                 </button>
-                <button class="rail-item" id="railMotionBtn" title="Robot Motion Data">
-                  <span class="rail-circle">🤖</span>
-                  <span id="railMotionTxt">Motion</span>
-                </button>
-                <button class="rail-item" id="railSendBtn">
-                  <span class="rail-circle">↗</span>
+                <button class="rail-item" id="railSendBtn" aria-label="Share">
+                  <span class="rail-tik-icon">
+                    <svg class="tik-svg-icon" width="30" height="30" viewBox="0 0 48 48" fill="currentColor">
+                      <path d="M28 9v9.2C16.2 19.3 8.8 26.7 6 38c4.9-6.6 12-9.8 22-10v9.5L43 23.2 28 9z"/>
+                    </svg>
+                  </span>
                   <span id="railShareTxt">Share</span>
                 </button>
-                <button class="rail-item" id="railReportBtn">
-                  <span class="rail-circle">⚑</span>
-                  <span>Report</span>
-                </button>
-                <button class="rail-item" id="feedPrevBtn" title="Previous Reel">
-                  <span class="rail-circle" style="width:34px; height:34px; font-size:0.9rem;">↑</span>
-                </button>
-                <button class="rail-item" id="feedNextBtn" title="Next Reel">
-                  <span class="rail-circle" style="width:34px; height:34px; font-size:0.9rem;">↓</span>
+                <button class="rail-item" id="railMotionBtn" title="Music &amp; Motion Details" aria-label="Music Disc">
+                  <span class="rail-disc vinyl-disc">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- TAB 2: DISCOVER REELS & MOTION CATEGORIES -->
+        <!-- TAB 2: DISCOVER (Reference Screen 5: Search + Hashtag Strips) -->
         <section class="tab-pane" id="tab-discover">
-          <div class="nav-header" style="justify-content:space-between;">
-            <div class="nav-header-title">Discover Reels</div>
-            <button class="back-btn" id="discoverRefreshBtn">↻</button>
-          </div>
-          <div class="screen-pad" style="padding-top:8px;">
-            <div class="icon-input-wrap" style="margin-bottom:12px;">
-              <span class="icon-input-left">🔍</span>
-              <input class="dark-input" id="discoverSearchInput" placeholder="Search reels, #hashtags, or actions...">
+          <div class="screen-pad" style="padding-top:14px;">
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">
+              <div class="icon-input-wrap" style="flex:1;">
+                <span class="icon-input-left">🔍</span>
+                <input class="dark-input" id="discoverSearchInput" placeholder="Search reels, #hashtags, or actions..." style="height:44px; border-radius:10px;">
+              </div>
+              <button class="back-btn" id="discoverRefreshBtn" title="Refresh" style="width:40px; height:40px;">↻</button>
             </div>
-            <div class="interest-grid" id="discoverFilterPills" style="margin-top:0; margin-bottom:16px;"></div>
-            <div id="discoverTaskList" class="reel-grid-2"></div>
+            <div class="interest-grid" id="discoverFilterPills" style="margin-top:0; margin-bottom:14px;"></div>
+            <div id="discoverTaskList"></div>
           </div>
         </section>
 
-        <!-- TAB 4: INBOX (ACTIVITY, MOTION ALERTS & SUBMISSIONS) -->
+        <!-- TAB 4: INBOX (Reference Screen 6: All activity ⌄ + Coral Follow Back Pills) -->
         <section class="tab-pane" id="tab-inbox">
-          <div class="nav-header" style="justify-content:space-between;">
-            <div class="nav-header-title">Inbox &amp; Activity</div>
-            <button class="back-btn" id="inboxRefreshBtn">↻</button>
+          <div class="nav-header" style="justify-content:space-between; border-bottom:1px solid var(--border); padding:14px 18px;">
+            <span style="width:32px;"></span>
+            <div class="nav-header-title" style="font-size:1rem;">All activity ▾</div>
+            <button class="back-btn" id="inboxRefreshBtn" style="width:32px; height:32px;">↻</button>
           </div>
-          <div class="screen-pad" style="padding-top:8px;">
-            <div class="interest-grid" id="inboxModePills" style="margin-top:0; margin-bottom:16px;">
+          <div class="screen-pad" style="padding-top:12px;">
+            <div class="interest-grid" id="inboxModePills" style="margin-top:0; margin-bottom:14px;">
               <button class="interest-pill active" data-inbox-mode="activity">Activity</button>
-              <button class="interest-pill" data-inbox-mode="mine">My Submissions</button>
+              <button class="interest-pill" data-inbox-mode="mine">Submissions</button>
               <button class="interest-pill" data-inbox-mode="review">QA Queue</button>
             </div>
             <div id="inboxListContainer"></div>
           </div>
         </section>
 
-        <!-- TAB 5: PROFILE (REELS GRID, FOLLOWERS, SAVED, LIKED & ROBOT EXPORTS) -->
+        <!-- TAB 5: PROFILE (Reference Screen 2: Clean Creator Stats, Edit Profile, 3 Icon Tabs & Upload Empty State) -->
         <section class="tab-pane" id="tab-profile">
-          <div class="nav-header" style="justify-content:space-between;">
-            <div class="nav-header-title" id="meUsernameTop">@creator</div>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <button class="back-btn" id="meSettingsOpenBtn" title="Settings" style="width:36px; height:36px;">⚙</button>
-              <button class="coral-link" id="profileLogoutBtn" style="font-size:0.84rem;">Log out</button>
+          <div class="nav-header" style="justify-content:space-between; padding:12px 18px;">
+            <button class="back-btn" id="meQuickExportBtn" title="Export Robot Motion Dataset" style="width:34px; height:34px; font-size:0.9rem;">🤖</button>
+            <div class="nav-header-title" id="meFullName" style="font-size:1rem;">Contributor ▾</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="back-btn" id="meExportMotionBtn" title="Dataset JSON" style="width:34px; height:34px; font-size:0.85rem;">👁</button>
+              <button class="back-btn" id="meSettingsOpenBtn" title="Settings & Privacy" style="width:34px; height:34px; font-size:1.1rem;">≡</button>
             </div>
           </div>
-          <div class="screen-pad" style="padding-top:6px;">
-            <div style="text-align:center; margin-bottom:14px;">
-              <div class="profile-avatar-circle" id="meAvatarCircle" style="width:82px; height:82px; margin:0 auto 10px auto;">R</div>
-              <div style="font-size:1.1rem; font-weight:800;" id="meFullName">Contributor</div>
-              <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;" id="meEmailRole">contributor@robolens.ai</div>
-              <div style="font-size:0.78rem; color:var(--text-sec); margin-top:6px;" id="meBioText">Physical AI Creator · Every Action Teaches AI</div>
+          <div class="screen-pad" style="padding-top:4px; padding-left:0; padding-right:0;">
+            <div style="text-align:center; padding:0 22px 14px 22px;">
+              <div class="profile-avatar-circle" id="meAvatarCircle" style="width:86px; height:86px; margin:0 auto 10px auto; border-color:var(--coral);">R</div>
+              <div style="font-size:0.95rem; font-weight:700; color:#fff;" id="meUsernameTop">@creator</div>
+              <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;" id="meEmailRole">contributor@robolens.ai</div>
+
+              <div class="profile-stats-clean">
+                <div><div class="stat-num" id="meFollowingStat">0</div><div class="stat-lbl">Following</div></div>
+                <div><div class="stat-num" id="meFollowersStat">0</div><div class="stat-lbl">Followers</div></div>
+                <div><div class="stat-num" id="meLikesStat">0</div><div class="stat-lbl">Likes</div></div>
+              </div>
+
+              <div style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
+                <button class="profile-outline-btn" id="meEditProfileBtn">Edit profile</button>
+                <button class="profile-outline-btn" id="meBookmarkBtn" style="width:42px; padding:0;" title="Saved Reels">🔖</button>
+              </div>
+              <div style="font-size:0.78rem; color:var(--text-sec);" id="meBioText">Tap Edit profile to add bio · Every Action Teaches AI</div>
             </div>
 
-            <div class="profile-stats-row">
-              <div><div class="stat-num" id="meFollowingStat">0</div><div class="stat-lbl">Following</div></div>
-              <div><div class="stat-num" id="meFollowersStat">0</div><div class="stat-lbl">Followers</div></div>
-              <div><div class="stat-num" id="meLikesStat">0</div><div class="stat-lbl">Likes</div></div>
+            <div class="profile-icon-tabs" id="profileReelsTabs">
+              <button class="profile-icon-tab active" data-profile-tab="posts" title="My Reels">▦</button>
+              <button class="profile-icon-tab" data-profile-tab="saved" title="Saved">🔖</button>
+              <button class="profile-icon-tab" data-profile-tab="liked" title="Liked">♡</button>
             </div>
-
-            <div style="display:flex; gap:8px; margin-bottom:14px;">
-              <button class="btn-secondary" id="meEditProfileBtn" style="height:40px; font-size:0.8rem;">✎ Edit Profile</button>
-              <button class="btn-coral" id="meExportMotionBtn" style="height:40px; font-size:0.8rem;">🤖 Robot Dataset</button>
-            </div>
-
-            <div class="interest-grid" id="profileReelsTabs" style="margin-top:0; margin-bottom:12px;">
-              <button class="interest-pill active" data-profile-tab="posts">My Reels</button>
-              <button class="interest-pill" data-profile-tab="saved">Saved</button>
-              <button class="interest-pill" data-profile-tab="liked">Liked</button>
-            </div>
-            <div id="meReelsGrid" class="reel-grid-3" style="margin-bottom:16px;"></div>
-
-            <div class="m-card hidden" id="meSettingsCard" style="padding:6px 14px;">
-              <button class="social-card-btn" id="meEditInterestsBtn" style="border:none; justify-content:space-between; margin:0;">
-                <span>✦ Robotics Interests</span><span style="color:var(--text-muted);">›</span>
-              </button>
-              <button class="social-card-btn" id="meEditPinBtn" style="border:none; border-top:1px solid var(--border); border-radius:0; justify-content:space-between; margin:0;">
-                <span>🔒 Security PIN</span><span style="color:var(--text-muted);">›</span>
-              </button>
-              <button class="social-card-btn" id="meDatasetsBtn" style="border:none; border-top:1px solid var(--border); border-radius:0; justify-content:space-between; margin:0;">
-                <span>📦 Enterprise Exports</span><span style="color:var(--text-muted);">›</span>
-              </button>
-              <button class="social-card-btn" id="meReplayTourBtn" style="border:none; border-top:1px solid var(--border); border-radius:0; justify-content:space-between; margin:0;">
-                <span>▶ Replay Onboarding</span><span style="color:var(--text-muted);">›</span>
-              </button>
-            </div>
+            <div id="meReelsGrid" class="reel-grid-3" style="padding:2px;"></div>
           </div>
         </section>
       </div>
 
-      <!-- Bottom Navigation Bar (Row 5-6 Exact Style) -->
+      <!-- Bottom Navigation Bar (Reference Screen 2/4/5/6 + Red-Black ROBOLENS Icons) -->
       <nav class="mobile-tabbar">
         <button class="tab-btn active" data-tab="home"><img src="/static/nav-home.png" alt="Home" class="nav-tab-img"><span>Home</span></button>
         <button class="tab-btn" data-tab="discover"><img src="/static/nav-discover.png" alt="Discover" class="nav-tab-img"><span>Discover</span></button>
-        <button class="tab-fab-plus" id="fabCaptureBtn" title="Record Demonstration">+</button>
+        <button class="tab-fab-plus" id="fabCaptureBtn" title="Record or Upload Reel">+</button>
         <button class="tab-btn" data-tab="inbox"><img src="/static/nav-inbox.png" alt="Inbox" class="nav-tab-img"><span>Inbox</span></button>
         <button class="tab-btn" data-tab="profile"><img src="/static/nav-profile.png" alt="Profile" class="nav-tab-img"><span>Profile</span></button>
       </nav>
     </div>
+
+    <!-- SETTINGS AND PRIVACY SCREEN (Reference Screen 3) -->
+    <section class="screen" id="screen-settings">
+      <div class="nav-header" style="border-bottom:1px solid var(--border);">
+        <button class="back-btn" id="settingsBackBtn">←</button>
+        <div class="nav-header-title" style="flex:1; text-align:center; padding-right:36px;">Settings and privacy</div>
+      </div>
+      <div class="screen-pad" style="padding-top:12px;">
+        <div class="settings-section-lbl">ACCOUNT</div>
+        <button class="settings-row-btn" id="setManageAccBtn"><span>👤 Manage account</span><span>›</span></button>
+        <button class="settings-row-btn" id="setPinBtn"><span>🔒 Security and login (PIN)</span><span>›</span></button>
+        <button class="settings-row-btn" id="setExportMotionBtn"><span>🤖 Robot Motion Dataset (LeRobot)</span><span>›</span></button>
+        <button class="settings-row-btn" id="meDatasetsBtn"><span>📦 Enterprise Dataset Exports</span><span>›</span></button>
+        <button class="settings-row-btn" id="setShareProfileBtn"><span>↗ Share profile</span><span>›</span></button>
+
+        <div style="height:1px; background:var(--border); margin:12px 0;"></div>
+        <div class="settings-section-lbl">CONTENT &amp; ACTIVITY</div>
+        <button class="settings-row-btn" id="setNotifBtn"><span>🔔 Push notifications</span><span>›</span></button>
+        <button class="settings-row-btn" id="meEditInterestsBtn"><span>✦ Robotics interests</span><span>›</span></button>
+        <button class="settings-row-btn" id="meReplayTourBtn"><span>▶ Replay onboarding tour</span><span>›</span></button>
+        <button class="settings-row-btn" id="setWatchHistoryBtn"><span>🕒 Submissions &amp; watch history</span><span>›</span></button>
+
+        <div style="height:1px; background:var(--border); margin:12px 0;"></div>
+        <button class="settings-row-btn" id="profileLogoutBtn" style="color:var(--coral); font-weight:700;"><span>⎋ Log out</span><span>›</span></button>
+      </div>
+    </section>
 
     <!-- TASK DETAIL SCREEN -->
     <section class="screen" id="screen-task-detail">
@@ -636,7 +666,7 @@
       </div>
     </section>
 
-    <!-- CAMERA CAPTURE SCREEN -->
+    <!-- CAMERA & UPLOAD STUDIO (Reference Screen 7) -->
     <section class="screen" id="screen-capture">
       <div class="cam-stage">
         <video id="camVideoEl" autoplay muted playsinline></video>
@@ -644,62 +674,136 @@
 
         <div style="position:relative; z-index:4; display:flex; justify-content:space-between; align-items:center;">
           <button class="back-btn" id="camCloseBtn" style="background:rgba(24,26,32,0.7);">✕</button>
+          <button type="button" class="cam-sound-pill" id="camSoundPill">🎵 Add sound</button>
           <div class="status-pill status-processing" id="camTimerBadge" style="background:rgba(24,26,32,0.85);">00:00</div>
-          <span style="width:36px;"></span>
         </div>
 
-        <div class="cam-reticle"></div>
+        <div class="cam-right-tools">
+          <button type="button" class="cam-tool-btn" id="camFlipBtn"><span>↻</span><small>Flip</small></button>
+          <button type="button" class="cam-tool-btn" id="camSpeedBtn"><span>⏱</span><small id="camSpeedLbl">1x</small></button>
+          <button type="button" class="cam-tool-btn" id="camFilterToolBtn"><span>🎨</span><small>Filters</small></button>
+          <button type="button" class="cam-tool-btn" id="camCountdownBtn"><span>⏲</span><small id="camCountdownLbl">Timer</small></button>
+          <button type="button" class="cam-tool-btn" id="camReticleBtn"><span>⊞</span><small>Guide</small></button>
+        </div>
 
-        <div style="position:relative; z-index:4; display:flex; flex-direction:column; align-items:center; gap:12px; padding-bottom:12px;">
-          <div style="font-size:0.85rem; font-weight:700;" id="camTaskLabel">Record or Upload Motion Reel</div>
-          <div style="display:flex; align-items:center; gap:18px;">
-            <label class="btn-secondary" style="height:44px; width:auto; padding:0 16px; font-size:0.78rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-              <span>📁</span><span>Upload Video</span>
-              <input type="file" id="camFilePicker" accept="video/*,.mp4,.webm,.mov" class="hidden">
-            </label>
+        <div class="cam-countdown-overlay hidden" id="camCountdownOverlay">3</div>
+        <div class="cam-reticle" id="camReticleBox"></div>
+
+        <div style="position:relative; z-index:4; display:flex; flex-direction:column; align-items:center; gap:8px; padding-bottom:6px;">
+          <div class="filter-chip-row hidden" id="camFilterStrip"></div>
+          <div style="font-size:0.76rem; font-weight:700; color:var(--text-sec);" id="camTaskLabel">Capture or Upload Motion Reel</div>
+          <div class="cam-duration-row" id="camDurationRow">
+            <button type="button" class="cam-dur-pill" data-cam-dur="180">3m</button>
+            <button type="button" class="cam-dur-pill" data-cam-dur="60">60s</button>
+            <button type="button" class="cam-dur-pill active" data-cam-dur="15">15s</button>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:26px; width:100%;">
+            <button type="button" class="cam-side-square" id="camEffectsBtn" title="Beauty &amp; Filters">
+              <span style="font-size:1.15rem;">✨</span>
+              <small>Beauty</small>
+            </button>
             <button class="shutter-ring" id="camShutterBtn" title="Record Video"><div class="shutter-core"></div></button>
+            <button type="button" class="cam-side-square" id="camUploadBtn" title="Upload Video from Gallery or PC">
+              <span style="font-size:1.15rem;">📁</span>
+              <small>Upload</small>
+            </button>
+            <input type="file" id="camFilePicker" accept="video/*,.mp4,.webm,.mov,.mkv" style="position:fixed; left:-9999px; width:1px; height:1px; opacity:0;">
+          </div>
+          <div style="display:flex; gap:18px; font-size:0.76rem; font-weight:700; margin-top:2px;">
+            <span style="color:#fff;">● Camera</span>
+            <button type="button" id="camModeUploadLink" style="background:none; border:none; color:var(--text-muted); font:inherit; cursor:pointer;">Gallery</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- VIDEO PREVIEW + REEL POST COMPOSER SCREEN -->
+    <!-- VIDEO PREVIEW + TIKTOK POST REEL COMPOSER SCREEN -->
     <section class="screen" id="screen-video-preview">
-      <div class="nav-header">
+      <div class="nav-header" style="justify-content:space-between;">
         <button class="back-btn" data-go="screen-capture">←</button>
-        <div class="nav-header-title">Post Reel</div>
+        <div class="nav-header-title">Post</div>
+        <button type="button" class="coral-link" id="previewSongTopBtn" style="font-size:0.8rem;">🎵 Sound</button>
       </div>
-      <div class="screen-pad" style="padding-top:6px;">
-        <div class="m-card" style="padding:10px; margin-bottom:12px;">
-          <video id="previewVideoEl" controls loop playsinline muted style="width:100%; max-height:220px; border-radius:14px; background:#0b0d12; object-fit:contain;"></video>
-          <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-sec); margin-top:8px;">
+      <div class="screen-pad" style="padding-top:4px; overflow-y:auto;">
+        <div class="m-card" style="padding:10px; margin-bottom:10px;">
+          <div style="position:relative; border-radius:14px; overflow:hidden; background:#0b0d12;">
+            <video id="previewVideoEl" controls loop playsinline muted style="width:100%; max-height:200px; display:block; object-fit:contain;"></video>
+            <span class="studio-badge-overlay" id="previewFilterBadge">Original</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-sec); margin-top:8px;">
             <span id="previewDurationTxt">Recording ready</span>
             <span id="previewHashTxt">SHA-256: —</span>
           </div>
         </div>
-        <div class="icon-input-wrap" style="margin-bottom:10px;">
-          <input class="dark-input no-left-icon" id="reelCaptionInput" placeholder="Describe your action (e.g. Pouring coffee cleanly)..." style="height:46px;">
+
+        <!-- Filters Strip -->
+        <div style="font-size:0.74rem; font-weight:700; color:var(--text-sec); margin-bottom:6px;">🎨 Filters &amp; Effects</div>
+        <div class="filter-chip-row" id="previewFilterStrip" style="margin-bottom:10px;"></div>
+
+        <!-- Cover Frame Scrubber -->
+        <div class="m-card" style="padding:10px 12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--text-sec); margin-bottom:4px;">
+            <span>🖼 Select cover frame</span>
+            <span id="previewCoverTimeLbl">0.0s</span>
+          </div>
+          <input type="range" id="previewCoverRange" min="0" max="100" value="0" style="width:100%; accent-color:var(--coral);">
         </div>
+
+        <!-- Caption + Quick # / @ Chips -->
+        <div class="icon-input-wrap" style="margin-bottom:8px;">
+          <textarea class="dark-input no-left-icon" id="reelCaptionInput" rows="2" placeholder="Write a catchy caption, add #hashtags or @mentions..." style="height:auto; min-height:62px; padding:10px 14px; resize:none;"></textarea>
+        </div>
+        <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;" id="quickTagChips">
+          <button type="button" class="quick-tag-chip" data-add-tag="#viral">#viral</button>
+          <button type="button" class="quick-tag-chip" data-add-tag="#trending">#trending</button>
+          <button type="button" class="quick-tag-chip" data-add-tag="#fyp">#fyp</button>
+          <button type="button" class="quick-tag-chip" data-add-tag="#robotics">#robotics</button>
+          <button type="button" class="quick-tag-chip" data-add-tag="#music">#music</button>
+          <button type="button" class="quick-tag-chip" data-add-mention="@robolens_lab">@robolens_lab</button>
+        </div>
+
         <div style="display:flex; gap:8px; margin-bottom:10px;">
-          <input class="dark-input no-left-icon" id="reelTagsInput" placeholder="#robotics #pickplace" value="#robotics #motion" style="height:44px; flex:1;">
-          <select class="dark-input no-left-icon" id="reelMotionCategory" style="height:44px; flex:1;">
-            <option value="tabletop_manipulation">Tabletop Pick &amp; Place</option>
-            <option value="household_manipulation">Household Action</option>
-            <option value="precision_assembly">Precision Assembly</option>
-            <option value="kitchen_cooking">Kitchen / Pouring</option>
-            <option value="human_locomotion">Walking / Motion</option>
+          <input class="dark-input no-left-icon" id="reelTagsInput" placeholder="#viral #robotics" value="#viral #robolens" style="height:42px; flex:1;">
+          <select class="dark-input no-left-icon" id="reelMotionCategory" style="height:42px; flex:1;">
+            <option value="tabletop_manipulation">Lifestyle / Tabletop</option>
+            <option value="human_locomotion">Dance / Motion</option>
+            <option value="kitchen_cooking">Food / Cooking</option>
+            <option value="household_manipulation">DIY / Daily Vlog</option>
+            <option value="precision_assembly">Tech &amp; Crafts</option>
           </select>
         </div>
-        <label class="coral-checkbox-row" style="justify-content:flex-start; background:var(--bg-card); padding:12px; border-radius:14px; margin-bottom:10px;">
-          <input type="checkbox" id="reelCaptureMotionCheck" checked>
-          <span style="font-size:0.78rem; color:var(--text-sec);">Extract body &amp; hand movement trajectory for Robot Training (OpenCV/MediaPipe)</span>
-        </label>
-        <label class="coral-checkbox-row" style="justify-content:flex-start; background:var(--bg-card); padding:12px; border-radius:14px; margin-bottom:14px;">
-          <input type="checkbox" id="previewConsentCheck" checked>
-          <span style="font-size:0.76rem; color:var(--text-sec);">I grant license for public Reel &amp; ROBOLENS Physical AI training.</span>
-        </label>
-        <div class="dual-btn-row" style="margin-top:0;">
-          <button class="btn-secondary" data-go="screen-capture">Retake</button>
+
+        <!-- TikTok Publishing Settings -->
+        <div class="m-card" style="padding:10px 12px; margin-bottom:10px;">
+          <button type="button" class="settings-row-btn" id="previewSongBtn" style="padding:8px 0;">
+            <span>🎵 Selected sound</span>
+            <span id="previewSongName" style="color:var(--coral-bright); font-size:0.78rem; font-weight:700;">Original Sound · ROBOLENS ›</span>
+          </button>
+          <div style="height:1px; background:var(--border); margin:4px 0;"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0;">
+            <span style="font-size:0.84rem;">👁 Who can watch</span>
+            <select id="reelVisibilitySelect" class="dark-input no-left-icon" style="width:auto; height:34px; padding:0 10px; font-size:0.78rem;">
+              <option value="everyone">Everyone</option>
+              <option value="followers">Followers</option>
+              <option value="only_me">Only me</option>
+            </select>
+          </div>
+          <label class="coral-checkbox-row" style="justify-content:space-between; padding:6px 0; margin:0;">
+            <span style="font-size:0.84rem;">💬 Allow comments</span>
+            <input type="checkbox" id="reelAllowCommentsCheck" checked>
+          </label>
+          <label class="coral-checkbox-row" style="justify-content:space-between; padding:6px 0; margin:0;">
+            <span style="font-size:0.8rem; color:var(--text-sec);">🤖 Extract motion telemetry</span>
+            <input type="checkbox" id="reelCaptureMotionCheck" checked>
+          </label>
+          <label class="coral-checkbox-row" style="justify-content:space-between; padding:6px 0; margin:0;">
+            <span style="font-size:0.76rem; color:var(--text-muted);">✓ Confirm video ownership &amp; consent</span>
+            <input type="checkbox" id="previewConsentCheck" checked>
+          </label>
+        </div>
+
+        <div class="dual-btn-row" style="margin-top:0; padding-bottom:10px;">
+          <button class="btn-secondary" data-go="screen-capture">Discard</button>
           <button class="btn-coral" id="previewUploadBtn">Post Reel</button>
         </div>
       </div>
@@ -773,6 +877,7 @@
           <button class="send-tile" data-send-action="WhatsApp"><span class="send-icon" style="background:rgba(34,197,94,0.18); color:#4ADE80;">💬</span>WhatsApp</button>
           <button class="send-tile" data-send-action="Download Video"><span class="send-icon" style="background:rgba(59,130,246,0.18); color:#60A5FA;">⬇</span>Download</button>
           <button class="send-tile" data-send-action="Robot Motion"><span class="send-icon" style="background:rgba(255,77,103,0.18); color:#FF4D67;">🤖</span>Motion JSON</button>
+          <button class="send-tile" data-send-action="Report Reel"><span class="send-icon" style="background:rgba(245,158,11,0.18); color:#FBBF24;">⚑</span>Report</button>
         </div>
         <button class="btn-secondary" data-close-sheet="sheet-sendto">Cancel</button>
       </div>
@@ -792,6 +897,22 @@
       </div>
     </div>
 
+    <!-- BOTTOM SHEET: TIKTOK SOUNDS & MUSIC PICKER -->
+    <div class="sheet-backdrop" id="sheet-sounds">
+      <div class="sheet-card">
+        <div class="sheet-handle"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="font-weight:800; font-size:1rem;">🎵 Sounds &amp; Beats</div>
+          <button class="back-btn" data-close-sheet="sheet-sounds">✕</button>
+        </div>
+        <div class="icon-input-wrap" style="margin-bottom:10px;">
+          <span class="icon-input-left">🔍</span>
+          <input class="dark-input" id="soundSearchInput" placeholder="Search trending tracks..." style="height:42px;">
+        </div>
+        <div id="soundTracksList" style="max-height:260px; overflow-y:auto;"></div>
+      </div>
+    </div>
+
     <!-- BOTTOM SHEET: SUBMISSION / DATASET DETAIL -->
     <div class="sheet-backdrop" id="sheet-detail">
       <div class="sheet-card">
@@ -807,6 +928,6 @@
     <div class="mobile-toast" id="mobileToast"></div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>

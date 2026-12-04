@@ -883,6 +883,278 @@ html, body {
   border-radius: 3px 3px 0 0;
 }
 
+/* Reference-Matched Feed, Profile, Settings, Discover, Inbox & Camera UI */
+.feed-ai-pill {
+  border: 1px solid rgba(255, 77, 103, 0.45);
+  background: rgba(24, 26, 32, 0.72);
+  color: #fff;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rail-avatar-wrap {
+  position: relative;
+  margin-bottom: 6px;
+}
+.rail-avatar-btn {
+  width: 44px;
+  height: 44px;
+  font-size: 0.96rem;
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+.rail-follow-plus {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--coral);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.rail-follow-plus.following {
+  background: var(--emerald);
+}
+
+.rail-disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff4d67 24%, #181a20 30%, #2b303d 100%);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  animation: spin 5s linear infinite;
+}
+
+.rail-mini-arrow {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(24, 26, 32, 0.65);
+  color: #d4d4d8;
+  font-size: 0.68rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-stats-clean {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 12px auto 14px auto;
+  max-width: 280px;
+}
+
+.profile-outline-btn {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-icon-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.profile-icon-tab {
+  height: 42px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.profile-icon-tab.active {
+  color: #fff;
+  border-bottom-color: var(--coral);
+}
+
+.profile-empty-upload {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 36px 20px;
+}
+
+.settings-section-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  margin: 4px 0 8px 4px;
+}
+.settings-row-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 6px;
+  background: none;
+  border: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.discover-group {
+  margin-bottom: 18px;
+}
+.discover-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.discover-hash-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--coral);
+  font-size: 0.85rem;
+}
+.discover-views-pill {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-sec);
+}
+.discover-3strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.activity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid rgba(53, 56, 63, 0.5);
+}
+.activity-cta-btn {
+  border: none;
+  background: var(--coral);
+  color: #fff;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cam-sound-pill {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(24, 26, 32, 0.75);
+  color: #fff;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cam-right-tools {
+  position: absolute;
+  right: 14px;
+  top: 76px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cam-tool-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.cam-tool-btn small {
+  font-size: 0.65rem;
+  color: var(--text-sec);
+}
+.cam-duration-row {
+  display: flex;
+  gap: 16px;
+  font-size: 0.76rem;
+}
+.cam-dur-pill {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.cam-dur-pill.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.cam-side-square {
+  width: 48px;
+  height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(24, 26, 32, 0.78);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.cam-side-square small {
+  font-size: 0.62rem;
+  color: var(--text-sec);
+}
+
 .feed-scrim {
   position: absolute;
   inset: 0;
@@ -897,6 +1169,10 @@ html, body {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
+  pointer-events: none;
+}
+.feed-top-overlay > * {
+  pointer-events: auto;
 }
 
 .feed-top-tabs {
@@ -928,6 +1204,11 @@ html, body {
   justify-content: space-between;
   padding: 16px 14px 18px 18px;
   gap: 12px;
+  pointer-events: none;
+}
+.feed-bottom-overlay button,
+.feed-bottom-overlay .feed-rail {
+  pointer-events: auto;
 }
 
 .feed-rail {
@@ -950,6 +1231,138 @@ html, body {
   cursor: pointer;
 }
 
+.feed-sound-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(24, 26, 32, 0.62);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rail-tik-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.72));
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+.rail-item:active .rail-tik-icon {
+  transform: scale(0.88);
+}
+.rail-item.liked .tik-heart {
+  color: var(--coral);
+}
+.rail-item.saved .tik-save {
+  color: #fbbf24;
+}
+
+.vinyl-disc {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--coral) 0%, #181a20 38%, #2a2e39 62%, #111318 100%);
+  border: 2px solid rgba(255, 77, 103, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* TikTok Video Filter Presets */
+.filter-original { filter: none; }
+.filter-vivid { filter: saturate(1.42) contrast(1.1); }
+.filter-warm { filter: sepia(0.26) saturate(1.25) brightness(1.04); }
+.filter-coral { filter: hue-rotate(-10deg) saturate(1.38) contrast(1.08); }
+.filter-mono { filter: grayscale(1) contrast(1.18); }
+.filter-cinema { filter: contrast(1.2) saturate(0.85) brightness(0.95); }
+.filter-cool { filter: hue-rotate(14deg) saturate(1.15) contrast(1.06); }
+.filter-glow { filter: brightness(1.08) contrast(1.04) saturate(1.15); }
+
+.filter-chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  width: 100%;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+.filter-chip-row::-webkit-scrollbar { display: none; }
+
+.filter-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(24, 26, 32, 0.78);
+  color: var(--text-sec);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-chip.active {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #fff;
+}
+
+.quick-tag-chip {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--coral-bright);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio-badge-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(24, 26, 32, 0.8);
+  border: 1px solid var(--border);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.cam-countdown-overlay {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: 4.5rem;
+  font-weight: 800;
+  color: var(--coral);
+  text-shadow: 0 8px 28px rgba(255, 77, 103, 0.6);
+  z-index: 7;
+  pointer-events: none;
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
 .rail-circle {
   width: 44px;
   height: 44px;
@@ -961,7 +1374,139 @@ html, body {
   justify-content: center;
   font-size: 1.15rem;
 }
-.rail-item.liked .rail-circle {
+.rail-item.liked .feed-sound-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(24, 26, 32, 0.62);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rail-tik-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.72));
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+.rail-item:active .rail-tik-icon {
+  transform: scale(0.88);
+}
+.rail-item.liked .tik-heart {
+  color: var(--coral);
+}
+.rail-item.saved .tik-save {
+  color: #fbbf24;
+}
+
+.vinyl-disc {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--coral) 0%, #181a20 38%, #2a2e39 62%, #111318 100%);
+  border: 2px solid rgba(255, 77, 103, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* TikTok Video Filter Presets */
+.filter-original { filter: none; }
+.filter-vivid { filter: saturate(1.42) contrast(1.1); }
+.filter-warm { filter: sepia(0.26) saturate(1.25) brightness(1.04); }
+.filter-coral { filter: hue-rotate(-10deg) saturate(1.38) contrast(1.08); }
+.filter-mono { filter: grayscale(1) contrast(1.18); }
+.filter-cinema { filter: contrast(1.2) saturate(0.85) brightness(0.95); }
+.filter-cool { filter: hue-rotate(14deg) saturate(1.15) contrast(1.06); }
+.filter-glow { filter: brightness(1.08) contrast(1.04) saturate(1.15); }
+
+.filter-chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  width: 100%;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+.filter-chip-row::-webkit-scrollbar { display: none; }
+
+.filter-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(24, 26, 32, 0.78);
+  color: var(--text-sec);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-chip.active {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #fff;
+}
+
+.quick-tag-chip {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--coral-bright);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio-badge-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(24, 26, 32, 0.8);
+  border: 1px solid var(--border);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.cam-countdown-overlay {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: 4.5rem;
+  font-weight: 800;
+  color: var(--coral);
+  text-shadow: 0 8px 28px rgba(255, 77, 103, 0.6);
+  z-index: 7;
+  pointer-events: none;
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rail-circle {
   background: var(--coral);
 }
 
